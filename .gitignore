@@ -1,0 +1,23 @@
+# Local configuration, credentials, and generated evidence stay off GitHub.
+.claude/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.log
+*.jsonl
+check-runs/
+tests/check-test-*/
+diagnostics/
+source-material/
+cleanup-baseline/
+cleanup-reports/
+*.zip
+*.sqlite*
+*.db

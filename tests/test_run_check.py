@@ -1,0 +1,140 @@
+"""Short integration checks for process ownership and truthful test results."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT/'plugins'/'arkhall-game-producer'/'scripts'
+RUNNER = SCRIPTS/'run_check.py'
+sys.path.insert(0, str(SCRIPTS))
+from win_job import inspect_job
+
+
+class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='check-test-', dir=ROOT/'tests')
+        self.folder = Path(self.temp.name).resolve()
+        self.assertTrue(self.folder.is_relative_to((ROOT/'tests').resolve()))
+
+    def tearDown(self):
+        # TemporaryDirectory deletes only this verified task-owned directory.
+        self.assertTrue(self.folder.is_relative_to((ROOT/'tests').resolve()))
+        self.temp.cleanup()
+
+    def command(self, script, job='run', timeout=3, extra=()):
+        return [sys.executable, str(RUNNER), 'run', '--cwd', str(self.folder),
+                '--out', str(self.folder/'results'), '--id', job, '--timeout', str(timeout),
+                '--source-state', 'synthetic-integration-fixture', *extra, '--',
+                sys.executable, '-c', script]
+
+    def launch(self, script, **kwargs):
+        result = subprocess.run(self.command(script, **kwargs), capture_output=True, text=True, timeout=15)
+        state = json.loads((self.folder/'results'/kwargs.get('job', 'run')/'state.json').read_text())
+        return result, state
+
+    def wait_running(self, proc, job='run'):
+        state_path = self.folder/'results'/job/'state.json'
+        end = time.monotonic()+5
+        while time.monotonic()<end:
+            if state_path.exists():
+                state = json.loads(state_path.read_text())
+                if state['status']=='running':
+                    return state
+            if proc.poll() is not None:
+                self.fail(f'Runner exited before starting: {proc.communicate()}')
+            time.sleep(.02)
+        self.fail('Runner did not start')
+
+    def test_pass_and_exact_test_name(self):
+        script = "print('test roads::case ... ok'); print('test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s')"
+        result, state = self.launch(script, extra=['--expected-test', 'roads::case'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(state['status'], 'passed')
+        self.assertTrue(state['process_tree_stopped'])
+
+    def test_zero_tests_is_not_success(self):
+        result, state = self.launch("print('test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 313 filtered out; finished in 0.00s')", extra=['--require-tests'])
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(state['status'], 'unverified_tests')
+
+    def test_unrelated_passing_test_is_not_target(self):
+        result, state = self.launch("print('test wrong ... ok'); print('test result: ok. 1 passed; 0 failed;')", extra=['--expected-test', 'required'])
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(state['tests']['missing_expected_tests'], ['required'])
+
+    def test_process_failure_preserved(self):
+        result, state = self.launch('import sys; sys.exit(7)')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(state['exit_code'], 7)
+        self.assertEqual(state['status'], 'failed')
+
+    def test_completed_id_does_not_rerun_or_reuse(self):
+        self.launch("print('first')")
+        second = subprocess.run(self.command("raise Exception('must not run')"), capture_output=True, text=True, timeout=5)
+        self.assertEqual(second.returncode, 3)
+        self.assertIn('already_exists', second.stdout)
+        self.assertEqual((self.folder/'results/run/output.log').read_text().strip(), 'first')
+
+    def test_abandoned_start_is_not_reported_as_live(self):
+        run_dir = self.folder/'interrupted-start'
+        run_dir.mkdir()
+        (run_dir/'state.json').write_text(json.dumps({
+            'status': 'starting',
+            'job_name': 'Local\\ArkhallCheckJob-uncreated-' + self.folder.name,
+        }), encoding='utf-8')
+        result = subprocess.run([sys.executable, str(RUNNER), 'status', str(run_dir)],
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout)['status'], 'unverified_exit')
+
+    def test_duplicate_checkout_job_is_rejected(self):
+        first = subprocess.Popen(self.command('import time; time.sleep(10)', timeout=1), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            self.wait_running(first)
+            second = subprocess.run(self.command("print('duplicate')", job='second'), capture_output=True, text=True, timeout=5)
+            self.assertEqual(second.returncode, 3)
+            self.assertIn('busy', second.stdout)
+            self.assertFalse((self.folder/'results/second').exists())
+            first.communicate(timeout=5)
+            self.assertEqual(first.returncode, 124)
+        finally:
+            if first.poll() is None:
+                first.kill()
+                first.communicate()
+
+    def test_timeout_kills_descendant_after_root_exits(self):
+        child = "import time; from pathlib import Path; time.sleep(1.3); Path('escaped.txt').write_text('bad')"
+        script = f'import subprocess,sys; subprocess.Popen([sys.executable,"-c",{child!r}])'
+        result, state = self.launch(script, timeout=.4)
+        self.assertEqual(result.returncode, 124, result.stdout+result.stderr)
+        self.assertTrue(state['process_tree_stopped'])
+        self.assertIsNone(inspect_job(state['job_name']))
+        time.sleep(1.4)
+        self.assertFalse((self.folder/'escaped.txt').exists())
+
+    def test_killing_supervisor_cleans_job_and_status_is_unverified(self):
+        child = "import time; from pathlib import Path; time.sleep(1.3); Path('escaped.txt').write_text('bad')"
+        script = f'import subprocess,sys,time; subprocess.Popen([sys.executable,"-c",{child!r}]); time.sleep(30)'
+        first = subprocess.Popen(self.command(script, timeout=10), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            state = self.wait_running(first)
+            first.kill()
+            first.communicate(timeout=5)
+            time.sleep(1.4)
+            self.assertFalse((self.folder/'escaped.txt').exists())
+            self.assertIsNone(inspect_job(state['job_name']))
+            result = subprocess.run([sys.executable, str(RUNNER), 'status', str(self.folder/'results/run')], capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(json.loads(result.stdout)['status'], 'unverified_exit')
+        finally:
+            if first.poll() is None:
+                first.kill()
+                first.communicate()
+
+
+if __name__ == '__main__':
+    unittest.main()

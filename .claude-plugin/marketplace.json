@@ -1,0 +1,12 @@
+{
+  "name": "cc-game",
+  "owner": { "name": "Metalismaticus" },
+  "description": "Game development executor for Claude Code",
+  "plugins": [
+    {
+      "name": "arkhall-game-producer",
+      "source": "./plugins/arkhall-game-producer",
+      "description": "Scoped Rust and Bevy implementation with a Windows check supervisor"
+    }
+  ]
+}
