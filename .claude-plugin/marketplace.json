@@ -1,12 +1,12 @@
 {
   "name": "cc-game",
   "owner": { "name": "Metalismaticus" },
-  "description": "Game development executor for Claude Code",
+  "description": "Producer for software and games in Claude Code",
   "plugins": [
     {
-      "name": "game-producer",
-      "source": "./plugins/game-producer",
-      "description": "Game development for the detected stack, project setup, and a Windows check supervisor"
+      "name": "producer",
+      "source": "./plugins/producer",
+      "description": "One implementation core, games and software profiles, project setup, and process supervision"
     }
   ]
 }

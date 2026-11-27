@@ -8,7 +8,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT/'plugins'/'game-producer'/'scripts'
+SCRIPTS = ROOT/'plugins'/'producer'/'scripts'
 RUNNER = SCRIPTS/'run_check.py'
 sys.path.insert(0, str(SCRIPTS))
 from win_job import inspect_job
