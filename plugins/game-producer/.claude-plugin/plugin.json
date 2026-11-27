@@ -1,7 +1,7 @@
 {
   "name": "game-producer",
-  "version": "0.2.0",
-  "description": "Scoped game implementation, verification, and evidence handback",
+  "version": "0.3.0",
+  "description": "Game development across project stacks, guided project setup, and proportionate verification",
   "author": { "name": "Metalismaticus" },
   "repository": "https://github.com/Metalismaticus/CC-Game"
 }

@@ -1,8 +1,8 @@
 # CC-Game
 
-Claude Code marketplace for **Game Producer** (`game-producer`), a scoped Rust and Bevy game-development executor. Version: **0.2.0**.
+Claude Code marketplace for **Game Producer** (`game-producer`), a game-development executor that adapts to the project's engine and language, with guided project setup. Version: **0.3.0**.
 
-The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It does not change provider routing or install Bevy dependencies.
+The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It discovers the real stack instead of defaulting to Rust or Bevy. It does not change provider routing or automatically install engines, SDKs, or dependencies.
 
 ## Install
 
@@ -22,7 +22,32 @@ For the main-session orchestration rules, install [CC-CCR](https://github.com/Me
 /plugin install orchestrator@cc-ccr
 ```
 
-Keep project documentation and acceptance criteria. Reconcile conflicting legacy workflow instructions before use; installation does not edit `CLAUDE.md`, agent profiles, saves, or game code. Disable any previously installed copy of this agent from a local marketplace when switching to this one.
+Keep project documentation and acceptance criteria. Reconcile conflicting legacy workflow instructions before use; installation alone does not edit `CLAUDE.md`, agent profiles, saves, or game code. Disable any previously installed copy of this agent from a local marketplace when switching to this one.
+
+## Set up a new or undocumented project
+
+After installing or updating the plugin, run this in the intended project:
+
+```text
+/game-producer:setup
+```
+
+This starts a guided conversation in the main session. You can also ask naturally to set up the project and create its missing instructions. It will:
+
+1. Inspect existing code, manifests, documentation, and build scripts to identify the actual stack and current state.
+2. Ask only about missing inputs that affect the next task. If documents or references exist elsewhere, request their path, link, or relevant content. If they do not exist, use your answers to draft them instead of demanding uploads.
+3. Create or update the minimum useful project documentation. For an empty project, the usual starting set is `README.md`, `docs/PROJECT.md`, and a short `CLAUDE.md`; existing equivalents are reused rather than duplicated.
+4. Record the first authorized milestone, acceptance criteria, real verification procedures, and remaining decisions or tool prerequisites.
+
+An empty project needs an intended game/platform and an engine decision or permission to choose one. Existing projects keep their actual stack. Setup preserves useful documentation and owner-maintained context settings, avoids copying the full plugin policy into `CLAUDE.md`, and never treats an unrun build as verified. A routine fix with enough context does not require this interview. Running setup again updates missing or changed facts instead of recreating everything.
+
+Setup is a documentation and requirements workflow, not a software installer. Merely installing the plugin does not trigger it. It does not automatically install an engine, rewrite game code, delete old instructions, or publish project files. If you also authorized implementation, work can continue once the relevant prerequisites are resolved; a setup-only request ends with the documentation handoff.
+
+## Engines and verification
+
+The instructions are engine-agnostic and can guide work in Unity, Unreal, Godot, browser-game frameworks, Rust frameworks, or other stacks. Actual capabilities depend on the host's installed tools and available editor integrations. Source editing, scene editing, native tests, and playable/editor scenarios need different evidence; the agent must report unavailable capabilities rather than pretend to have exercised them.
+
+The Windows supervisor below can run ordinary executable commands from different stacks. Its built-in **test-result parser remains Rust libtest only**. For another test format, the agent uses native runner reports or a verified adapter and confirms actual test execution separately. A zero exit code from the supervisor alone is not a non-Rust test pass.
 
 ### Migration from 0.1.0
 
@@ -79,6 +104,6 @@ claude plugin validate . --strict
 claude plugin validate ./plugins/game-producer --strict
 ```
 
-This repository contains the agent, helper source, synthetic tests, and distribution metadata. It excludes project documents, session histories, real run logs, credentials, provider configuration, and game assets.
+This repository contains the agent, the setup skill and document recipe, helper source, synthetic tests, and distribution metadata. It excludes users' project documents, session histories, real run logs, credentials, provider configuration, and game assets. Documentation generated by setup stays in the selected project unless the user separately requests publication.
 
 Reference: [Claude Code plugin installation and updates](https://code.claude.com/docs/en/plugins/install).

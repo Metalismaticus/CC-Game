@@ -6,7 +6,7 @@
     {
       "name": "game-producer",
       "source": "./plugins/game-producer",
-      "description": "Scoped Rust and Bevy implementation with a Windows check supervisor"
+      "description": "Game development for the detected stack, project setup, and a Windows check supervisor"
     }
   ]
 }
