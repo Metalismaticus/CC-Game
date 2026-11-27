@@ -70,7 +70,7 @@ def run(args):
     if not args.source_state.strip():
         raise ValueError('Provide the source revision/dirty-state label for this candidate.')
     # One helper-owned check per checkout, independent of output directory or ID.
-    mutex = Mutex('Local\\ArkhallCheckResource-' + key(os.path.normcase(str(cwd))))
+    mutex = Mutex('Local\\GameProducerCheckResource-' + key(os.path.normcase(str(cwd))))
     if not mutex.acquired:
         mutex.close()
         emit({'status': 'busy', 'cwd': str(cwd), 'message': 'An owned check is already running; use its existing job ID.'})
@@ -85,7 +85,7 @@ def run(args):
                   'message': 'No rerun or reuse performed. Inspect the existing result; use a new ID only for a justified new run.'})
             return 3
         output_path, state_path = run_dir/'output.log', run_dir/'state.json'
-        job_name = 'Local\\ArkhallCheckJob-' + key(os.path.normcase(str(run_dir)))
+        job_name = 'Local\\GameProducerCheckJob-' + key(os.path.normcase(str(run_dir)))
         requires_tests = bool(args.require_tests or args.expected_test or
                               (Path(command[0]).stem.lower() == 'cargo' and 'test' in command[1:]))
         state = {'schema': 1, 'job_id': args.id, 'job_name': job_name, 'status': 'starting',

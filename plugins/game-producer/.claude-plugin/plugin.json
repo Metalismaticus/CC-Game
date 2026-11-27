@@ -1,6 +1,6 @@
 {
-  "name": "arkhall-game-producer",
-  "version": "0.1.0",
+  "name": "game-producer",
+  "version": "0.2.0",
   "description": "Scoped game implementation, verification, and evidence handback",
   "author": { "name": "Metalismaticus" },
   "repository": "https://github.com/Metalismaticus/CC-Game"

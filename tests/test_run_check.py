@@ -8,7 +8,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT/'plugins'/'arkhall-game-producer'/'scripts'
+SCRIPTS = ROOT/'plugins'/'game-producer'/'scripts'
 RUNNER = SCRIPTS/'run_check.py'
 sys.path.insert(0, str(SCRIPTS))
 from win_job import inspect_job
@@ -84,7 +84,7 @@ class RunnerTests(unittest.TestCase):
         run_dir.mkdir()
         (run_dir/'state.json').write_text(json.dumps({
             'status': 'starting',
-            'job_name': 'Local\\ArkhallCheckJob-uncreated-' + self.folder.name,
+            'job_name': 'Local\\GameProducerCheckJob-uncreated-' + self.folder.name,
         }), encoding='utf-8')
         result = subprocess.run([sys.executable, str(RUNNER), 'status', str(run_dir)],
                                 capture_output=True, text=True, timeout=5)

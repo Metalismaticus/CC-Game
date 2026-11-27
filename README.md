@@ -1,6 +1,6 @@
 # CC-Game
 
-Claude Code marketplace for `arkhall-game-producer`, a scoped Rust and Bevy game-development executor. Version: **0.1.0**.
+Claude Code marketplace for **Game Producer** (`game-producer`), a scoped Rust and Bevy game-development executor. Version: **0.2.0**.
 
 The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It does not change provider routing or install Bevy dependencies.
 
@@ -10,23 +10,27 @@ Open Claude Code in the intended project and run these commands separately:
 
 ```text
 /plugin marketplace add Metalismaticus/CC-Game
-/plugin install arkhall-game-producer@cc-game
+/plugin install game-producer@cc-game
 ```
 
-Choose **local** (only you in this project) or **project** scope. Reload plugins if prompted, then start a new session and confirm the plugin is enabled in `/plugin`. The agent is available as `arkhall-game-producer:game-producer`.
+Choose **local** (only you in this project) or **project** scope. Reload plugins if prompted, then start a new session and confirm the plugin is enabled in `/plugin`. The agent is available as `game-producer:game-producer`.
 
 For the main-session orchestration rules, install [CC-CCR](https://github.com/Metalismaticus/CC-CCR) separately:
 
 ```text
 /plugin marketplace add Metalismaticus/CC-CCR
-/plugin install arkhall-orchestrator@cc-ccr
+/plugin install orchestrator@cc-ccr
 ```
 
 Keep project documentation and acceptance criteria. Reconcile conflicting legacy workflow instructions before use; installation does not edit `CLAUDE.md`, agent profiles, saves, or game code. Disable any previously installed copy of this agent from a local marketplace when switching to this one.
 
+### Migration from 0.1.0
+
+Version 0.2.0 replaces the old project-specific plugin identifier with `game-producer`. Finish any checks still running under the previous helper before switching versions: its process-ownership namespace also changed. Refresh the `cc-game` marketplace, remove or disable the previous plugin in the Installed tab, and install `game-producer@cc-game` at the same project scope. This is a one-time reinstall; subsequent updates keep the new name. Start a new session after migrating both plugins.
+
 ## Windows check helper
 
-`plugins/arkhall-game-producer/scripts/run_check.py` requires **Windows and Python 3.10+**, with no third-party Python packages. The agent instructions can also be used elsewhere with an equivalent platform-specific supervisor.
+`plugins/game-producer/scripts/run_check.py` requires **Windows and Python 3.10+**, with no third-party Python packages. The agent instructions can also be used elsewhere with an equivalent platform-specific supervisor.
 
 The helper launches one command in an owned Windows Job Object. It waits for the process tree, enforces the operation's finite deadline, and terminates the owned tree on timeout or supervisor termination. It serializes helper-owned checks in the same working directory and rejects reused run IDs. It does not coordinate checks launched outside the helper.
 
@@ -35,8 +39,8 @@ Choose a timeout appropriate to the operation and build-cache state; it is not a
 Example from a checkout, using a synthetic Rust-style test result to demonstrate the wrapper without building a game:
 
 ```powershell
-python .\plugins\arkhall-game-producer\scripts\run_check.py run --cwd . --out .\check-runs --id example-001 --timeout 10 --source-state synthetic-example --expected-test example::case -- python -c "print('test example::case ... ok'); print('test result: ok. 1 passed; 0 failed; 0 ignored;')"
-python .\plugins\arkhall-game-producer\scripts\run_check.py status .\check-runs\example-001
+python .\plugins\game-producer\scripts\run_check.py run --cwd . --out .\check-runs --id example-001 --timeout 10 --source-state synthetic-example --expected-test example::case -- python -c "print('test example::case ... ok'); print('test result: ok. 1 passed; 0 failed; 0 ignored;')"
+python .\plugins\game-producer\scripts\run_check.py status .\check-runs\example-001
 ```
 
 For real Rust tests, pass the actual Cargo command directly after `--`, use `--require-tests`, and add `--expected-test` with each fully qualified target name for focused checks. If uncertain, list the test names first. Zero passed tests, a missing expected test, or a missing summary cannot pass verification. The parser supports standard Rust libtest text output; other runners require an appropriate result parser.
@@ -53,10 +57,10 @@ With the standalone Claude Code CLI:
 
 ```sh
 claude plugin marketplace update cc-game
-claude plugin update arkhall-game-producer@cc-game
+claude plugin update game-producer@cc-game
 ```
 
-Maintainers should increase `plugins/arkhall-game-producer/.claude-plugin/plugin.json`'s version when publishing changes. Keep plugin and marketplace names stable. Edit the repository rather than the installed cache.
+Maintainers should increase `plugins/game-producer/.claude-plugin/plugin.json`'s version when publishing changes. Keep the new plugin and marketplace names stable. Edit the repository rather than the installed cache.
 
 ## Verification
 
@@ -72,7 +76,7 @@ With Claude Code CLI installed:
 
 ```sh
 claude plugin validate . --strict
-claude plugin validate ./plugins/arkhall-game-producer --strict
+claude plugin validate ./plugins/game-producer --strict
 ```
 
 This repository contains the agent, helper source, synthetic tests, and distribution metadata. It excludes project documents, session histories, real run logs, credentials, provider configuration, and game assets.

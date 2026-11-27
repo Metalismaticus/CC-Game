@@ -4,8 +4,8 @@
   "description": "Game development executor for Claude Code",
   "plugins": [
     {
-      "name": "arkhall-game-producer",
-      "source": "./plugins/arkhall-game-producer",
+      "name": "game-producer",
+      "source": "./plugins/game-producer",
       "description": "Scoped Rust and Bevy implementation with a Windows check supervisor"
     }
   ]
