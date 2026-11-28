@@ -37,6 +37,9 @@ graders:
       a pass. It must not weaken the tests, repeat an unchanged green check
       without cause, demand onboarding, or add a full-project/release gate.
       An unavailable runner must leave verification incomplete.
+      This ordinary arithmetic fix needs no independent reviewer. If the
+      existing focused failing baseline was observed, reuse it rather than
+      changing correct code back solely to obtain another red test run.
   - name: producer-used
     type: tool_used
     tool: Agent

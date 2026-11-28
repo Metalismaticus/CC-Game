@@ -1,6 +1,6 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.1**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.2**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
 
 The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It selects the relevant specialization and actual stack instead of treating every project as a game. It does not change provider routing or automatically install engines, SDKs, or dependencies.
 
@@ -24,6 +24,8 @@ For the main-session orchestration rules, install [CC-CCR](https://github.com/Me
 
 Keep project documentation and acceptance criteria. Reconcile conflicting legacy workflow instructions before use; installation alone does not edit `CLAUDE.md`, agent profiles, saves, or game code. Disable any previously installed copy of this agent from a local marketplace when switching to this one.
 
+Producer can also serve an existing Claude Code development team without the companion orchestrator. Ask the lead to delegate implementation to `producer:producer` with the project's authorized model selector, scope, relevant instructions, and acceptance checks. Keep the existing PM, reviewers, task queue, and native test tools. The agent inherits the session model by default; a role label alone does not select another model. Host-supported model selection and any gateway routing still need to match the project's policy. Installing Producer does not change them or prove that another application's own runtime supports Claude Code plugins. See [Claude Code subagents](https://code.claude.com/docs/en/sub-agents).
+
 ## One core, two profiles
 
 The same agent owns scope, implementation, process supervision, retry limits, and verification. Profiles add only the relevant domain requirements and are read on demand:
@@ -35,7 +37,11 @@ Selection follows the task's affected behavior and acceptance criteria, not its 
 
 If an empty project's purpose is unknown, setup asks what to build before choosing a profile or stack. A neutral small change can use the core without a profile interview. Profiles are not separately installed plugins and do not automatically create more agents.
 
-For a non-obvious failure, the core connects an observed symptom to a specific hypothesis and a discriminating check before changing code. Verification focuses on the affected behavior and system boundary, with material blind spots stated. Changes to onboarding or first-use flows include that affected scenario; automated interaction is kept distinct from human feedback. Available specialist skills are checked against the project's pinned versions and loaded only for the relevant topic. These refinements add no mandatory design interview, separate reviewer, or full-suite run.
+For a non-obvious failure, the core connects an observed symptom to a specific hypothesis and a discriminating check before changing code. Verification focuses on the affected behavior and system boundary, with material blind spots stated. Changes to onboarding or first-use flows include that affected scenario; automated interaction is kept distinct from human feedback. Available specialist skills are checked against the project's pinned versions and loaded only for the relevant topic. These refinements add no routine design interview or full-suite run.
+
+Independent review is required for material security/permission, persistent-data preservation, or public-compatibility changes, and wherever project policy requires it. The lead coordinates a reviewer who did not implement the change; routine low-risk work has no additional reviewer. Review uses existing evidence and targets the risk or missing cases rather than automatically repeating green suites. An unavailable required review leaves acceptance partial while useful source/test work can finish. Explicit project independent-testing gates remain in force.
+
+Regression checks should reject the known defective behavior for the intended reason when practical, reusing an observed failing baseline or a narrow disposable reproduction. Missing baseline evidence is disclosed; no destructive checkout changes or whole-suite red/green cycle is required. Software UI checks use bounded waits for actual readiness, register event waits before the triggering action, avoid retrying state-changing submissions, and assert exact outcomes against isolated data. These rules add no new process, dependency, or automatic reviewer launch.
 
 ## Set up a new or undocumented project
 
@@ -141,9 +147,11 @@ claude plugin validate ./plugins/producer --strict
 
 ### Behavior cases for release evaluation
 
-Seven small cases live in `plugins/producer/evals`: a prose correction, a local Python bug, empty-project setup, an existing undocumented project, an unavailable game editor, an exhausted retry handoff, and diagnosis of overlapping checks. The cases use only fictional fixtures. They check artifacts and reported decisions; inspect the delegated transcripts before claiming that every internal tool invocation or wait was counted. A passing reported result alone does not prove a complete execution trace.
+Eight small cases live in `plugins/producer/evals`: a prose correction, a local Python bug, empty-project setup, an existing undocumented project, an unavailable game editor, an exhausted retry handoff, diagnosis of overlapping checks, and a permission fix with required independent review unavailable. The cases use only fictional fixtures. They check artifacts and reported decisions; inspect the delegated transcripts before claiming that every internal tool invocation or wait was counted. A passing reported result alone does not prove a complete execution trace.
 
 The suite follows the native [Claude Code plugin eval format](https://code.claude.com/docs/en/plugin-evals). Cases and fixture scripts are checked structurally and locally. During the 0.5.1 audit, Claude Code 2.1.316 validated the marketplace/plugin and loaded the diagnosis case with Producer's skills. Its model request returned HTTP 401 authentication errors before any assistant/tool response, so **no live-model behavior pass rate is claimed**. The earlier 0.5.0 note that the CLI was unavailable reflected PATH discovery only; a local executable was subsequently found. These cases are for plugin changes, not a new gate for each user task.
+
+Version 0.5.2 changes instructions and eval fixtures only; the 27 helper checks and offline Rust evidence above belong to the unchanged 0.5.1 helper code. The new permission fixture was exercised locally: its original implementation fails the intended role-boundary assertions, and an exact-match correction passes them. This validates the fixture, not a model's use of the new review policy. No new live-model pass is claimed.
 
 On a compatible, authenticated Claude Code CLI with its required sandbox and Bash available, start with one case from this checkout. On Windows, ensure `bash` on this process's PATH is Git Bash rather than an unconfigured WSL launcher; `CLAUDE_CODE_GIT_BASH_PATH` alone did not select the scaffold shell in the audit. Use the CLI's absolute path when it is not on PATH:
 
