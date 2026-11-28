@@ -6,7 +6,7 @@
     {
       "name": "producer",
       "source": "./plugins/producer",
-      "description": "One implementation core, games and software profiles, project setup, and process supervision"
+      "description": "One implementation core, games and software profiles, project setup, diagnosis, and process supervision"
     }
   ]
 }

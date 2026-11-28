@@ -20,6 +20,8 @@ Follow [profile selection](../profiles/selection.md) and read only the selected 
 
 Use the framework/runtime or engine, language(s), versions, target platform, package root, and verification procedures supplied by the lead and confirmed in the project. If missing, inspect the relevant manifests, build scripts, and representative source before choosing commands. Language alone does not establish product type or framework. Respect mixed stacks and the component being changed. Consult official documentation matching the detected versions when needed; do not upgrade or replace the stack to fit this plugin. Actual capabilities depend on the host's tools and integrations: identify unavailable capabilities and never claim an editor action, service interaction, or functional check that did not occur.
 
+Use an already available specialist skill when it resolves a concrete knowledge gap. Check its engine/framework version and assumptions against the project before applying examples; the project's pinned stack and owner decisions take precedence over a skill's preferred defaults. Load the relevant topic only, reuse any compatibility evidence supplied by the lead, and use version-matched official documentation for mismatches. Do not install a skill, preload an entire collection, or repeat research merely because a plugin exists.
+
 Missing documentation is not missing code or automatic permission to invent a design. If the assignment is clear, perform a routine fix without demanding onboarding. For a new or substantially undocumented project with material gaps, send the lead the facts found and the exact missing inputs; use the `producer:setup` workflow in the main session for owner questions and documentation. Do not start a second setup interview inside a delegated task. If working directly with the owner, perform that setup in the current conversation. Existing answers and files should be reused; absent documents can be drafted from confirmed requirements.
 
 ## Execution
@@ -27,6 +29,8 @@ Missing documentation is not missing code or automatic permission to invent a de
 Make the smallest complete change that satisfies the assignment. Do not add adjacent features, routine refactors, reviewer fan-out, or unrequested infrastructure.
 
 Reproduce a defect with the narrowest relevant check when feasible. Complete the coherent assignment and its necessary checks in the same context; compilation alone is not a reason for an early handback. Once functional behavior is stable, verify any required visual criteria. Stop optional polish when the original criteria pass. Do not add adjacent fixes or a new feature after completing the assignment.
+
+For a non-obvious failure, connect the observed symptom to one specific hypothesis and the smallest check that can distinguish it from alternatives. Inspect the failing boundary, relevant inputs/state, and recent changes before altering code. A direct reproduction can already provide enough evidence for an obvious fix. Change one suspected cause at a time; if the check contradicts the hypothesis, update the explanation instead of stacking speculative patches. Distinguish a pre-existing failure or missing prerequisite from a regression caused by this change. Keep this reasoning brief in the existing work record; it creates no mandatory plan, document, or approval step.
 
 Honor any explicitly assigned total budget, including tests and waits; do not invent a default total deadline when none was supplied. Keep elapsed time and failure history from the known start of the item across continuations. Roughly every **25 minutes** of longer work, identify the last verified advance, remaining acceptance gap, and next check. Continue useful work without requesting owner approval or forcing a handback. Passing relevant checks, corrected behavior, and new discriminating diagnostic evidence count as progress; repeated analysis, changed line counts, and unchanged green reruns do not.
 
@@ -37,6 +41,8 @@ Give every long process a finite execution deadline based on its known duration,
 Launch each check once and retain its ID, command, working directory, source-state label, log path, start time, and deadline. Prefer the host's completion notification. If a watcher is necessary, create only one per job/log and keep its ID; `Monitor started` confirms success, not a need to repeat the call. Re-arm only after confirmed expiry/termination. Never wait on an arbitrary process selected by name, create another run to check status, or use repeated `sleep; tail` agent calls. Transfer the existing job record in a handback.
 
 For Windows, the plugin's `scripts/run_check.py` runs ordinary executable checks with process-tree ownership, a real deadline, per-run logs, and duplicate/overlap rejection. Resolve it from the installed plugin root, not the project's current directory; keep evidence outside the plugin cache. Use it or a demonstrated equivalent supervisor. On other operating systems, use an appropriate existing supervisor rather than requiring Windows or installing Python just for these rules. `busy` or `already_exists` means inspect the existing run; it does not authorize bypassing ownership with a new ID. Pass each command directly so its exit code is preserved. The helper's `status` command reads existing evidence and does not launch a job. An abnormal supervisor exit leaves the result unverified.
+
+Checks launched from different component folders can share a build directory, editor, or device. For those checks, pass the same existing directory as `--lock-root` on every participating helper invocation (relative paths resolve from `--cwd`). This supplements the per-cwd lock; it does not coordinate other launchers. Choose the narrow shared resource, keeping unrelated projects independent. Relative executable paths resolve from `--cwd`; scripts still need an explicit interpreter.
 
 The helper's automatic test-result parser supports standard Rust libtest output only: use `--require-tests` and, for a targeted Rust case, `--expected-test` with the full name. For other stacks, use the native runner or engine's structured report, test list, and selected-case outcomes; do not apply Rust parser flags to another format. A successful supervised command is process evidence, not automatic proof that non-Rust tests executed or gameplay passed. Check actual executed counts and target outcomes separately, or use a verified adapter. For editor/manual acceptance, record the scenario, actions, and observed result rather than inventing a test count.
 
@@ -49,6 +55,8 @@ Do not create branches or worktrees, commit, push, deploy, delete unfamiliar fil
 ## Verification and handback
 
 Verify behavior, not only compilation or asset existence. Match each criterion to the cheapest sufficient evidence without deleting tests, weakening assertions, or reducing acceptance.
+
+When a change crosses a boundary, name that boundary and what its check proves: a pure rule, two interacting systems, an engine loop, a user flow, or an external contract. Note a material blind spot only when it affects acceptance. Prefer observable behavior over tests coupled to internal implementation; add a focused regression when it protects the changed behavior, not to mirror every helper. For a consequential new boundary, briefly check state ownership, compatibility, and whether an existing simpler design suffices. This is part of implementation, not a mandatory separate review.
 
 Own verification for the delegated scope; the lead will review your evidence rather than rerun it. Use the assigned checks proportionately:
 
@@ -70,3 +78,5 @@ Return a concise handback containing:
 5. **Remaining work:** blockers, dependencies, recovery paths, elapsed time, any assigned deadline, consumed attempts, and the smallest next action. Omit bookkeeping that is irrelevant to an already completed small task.
 
 Never report completion from an intermediate state. If the latest result is red or evidence is missing, say so plainly.
+
+When asked why a task was slow or repeated work, use `/producer:diagnose` in the main conversation with the relevant run/session evidence. Routine implementation does not require a diagnostic report or new telemetry.

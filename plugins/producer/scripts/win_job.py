@@ -124,7 +124,16 @@ class Job:
             raise
 
     def start(self, argv, cwd, output):
-        executable = shutil.which(argv[0])
+        # This supervisor is single-threaded. Resolve both relative commands and
+        # relative PATH entries in the child's directory, then restore our cwd.
+        previous_cwd = os.getcwd()
+        try:
+            os.chdir(cwd)
+            executable = shutil.which(argv[0])
+            if executable:
+                executable = os.path.abspath(executable)
+        finally:
+            os.chdir(previous_cwd)
         if not executable or not executable.lower().endswith('.exe'):
             raise ValueError('Use an executable (for scripts, pass python.exe or pwsh.exe explicitly).')
         info, startup = ProcessInfo(), StartupInfo()

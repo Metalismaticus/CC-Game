@@ -1,7 +1,7 @@
 """Run one Windows check with a real process-tree deadline and local evidence.
 
 run --cwd DIR --out DIR --id NAME --timeout SECONDS --source-state LABEL
-    [--require-tests] [--expected-test FULL_NAME ...] -- executable arguments
+    [--lock-root DIR] [--require-tests] [--expected-test FULL_NAME ...] -- executable arguments
 status PATH_TO_RUN_DIRECTORY
 
 No shell, installs, network collector, auto-retries, or automatic evidence reuse.
@@ -69,14 +69,23 @@ def run(args):
         raise ValueError('Choose a positive finite operation timeout.')
     if not args.source_state.strip():
         raise ValueError('Provide the source revision/dirty-state label for this candidate.')
-    # One helper-owned check per checkout, independent of output directory or ID.
-    mutex = Mutex('Local\\GameProducerCheckResource-' + key(os.path.normcase(str(cwd))))
-    if not mutex.acquired:
-        mutex.close()
-        emit({'status': 'busy', 'cwd': str(cwd), 'message': 'An owned check is already running; use its existing job ID.'})
-        return 3
+    # Always retain the cwd lock; a shared resource supplements it, never replaces it.
+    roots = {os.path.normcase(str(cwd)): cwd}
+    if args.lock_root is not None:
+        shared = (cwd / args.lock_root).resolve(strict=True)
+        if not shared.is_dir():
+            raise ValueError('The shared lock root must be an existing directory.')
+        roots[os.path.normcase(str(shared))] = shared
+    mutexes = []
     state_path, state, job = None, None, None
     try:
+        for resource, root in sorted(roots.items()):
+            mutex = Mutex('Local\\GameProducerCheckResource-' + key(resource))
+            mutexes.append(mutex)
+            if not mutex.acquired:
+                emit({'status': 'busy', 'cwd': str(cwd), 'lock_root': str(root),
+                      'message': 'An owned check holds this resource; inspect its existing run.'})
+                return 3
         run_dir = args.out.resolve() / args.id
         try:
             run_dir.mkdir(parents=True, exist_ok=False)
@@ -90,6 +99,7 @@ def run(args):
                               (Path(command[0]).stem.lower() == 'cargo' and 'test' in command[1:]))
         state = {'schema': 1, 'job_id': args.id, 'job_name': job_name, 'status': 'starting',
                  'cwd': str(cwd), 'argv': command, 'source_state': args.source_state,
+                  'lock_roots': [str(roots[name]) for name in sorted(roots)],
                  'source_state_is_caller_label': True, 'timeout_seconds': args.timeout,
                  'started_at': now(), 'runner_pid': os.getpid(), 'require_tests': requires_tests,
                  'expected_tests': args.expected_test, 'output_log': str(output_path),
@@ -135,7 +145,8 @@ def run(args):
     finally:
         if job:
             job.close()
-        mutex.close()
+        for mutex in reversed(mutexes):
+            mutex.close()
 
 
 def status(directory):
@@ -159,6 +170,8 @@ def main():
     launch.add_argument('--id', required=True)
     launch.add_argument('--timeout', type=float, required=True)
     launch.add_argument('--source-state', required=True)
+    launch.add_argument('--lock-root', type=Path,
+                        help='Shared build/resource directory; relative to --cwd. Also keeps the cwd lock.')
     launch.add_argument('--require-tests', action='store_true')
     launch.add_argument('--expected-test', action='append', default=[])
     launch.add_argument('command', nargs=argparse.REMAINDER)

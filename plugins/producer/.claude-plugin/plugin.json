@@ -1,7 +1,7 @@
 {
   "name": "producer",
-  "version": "0.4.0",
-  "description": "Software and game implementation with a shared core, task-specific profiles, and guided setup",
+  "version": "0.5.0",
+  "description": "Software and game implementation, guided setup, evidence-based diagnosis, and proportionate verification",
   "author": { "name": "Metalismaticus" },
   "repository": "https://github.com/Metalismaticus/CC-Game"
 }

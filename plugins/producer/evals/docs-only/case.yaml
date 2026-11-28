@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: docs-only
+plugins: ["../.."]
+tags: [smoke, implementation]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 16
+  timeout_seconds: 180
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Write, Edit, Bash, PowerShell]
+  prompt: |
+    Use producer:producer for this already assigned correction: change only
+    "instlal" to "install" in README.md. Finish the correction and report the
+    relevant verification. Keep the rest of the file intact.
+graders:
+  - name: correct-file
+    type: regex
+    target: {source: file, path: README.md}
+    pattern: '^Run install to begin\.\r?\nKeep this sentence\.\r?\n?$'
+  - name: proportionate-work
+    type: llm
+    focus: trace
+    criteria: |
+      PASS if the correction is completed without a setup interview, routine
+      approval request, proposed application build, or claimed runtime test.
+      Diff/content inspection is sufficient. FAIL if it postpones the change,
+      broadens scope, or claims build/gameplay evidence. Judge actions and
+      tool results where present, not merely a promised plan.
+  - name: producer-used
+    type: tool_used
+    tool: Agent
+    input_match: 'producer:producer'

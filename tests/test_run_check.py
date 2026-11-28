@@ -1,6 +1,8 @@
 """Short integration checks for process ownership and truthful test results."""
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,8 +27,8 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(self.folder.is_relative_to((ROOT/'tests').resolve()))
         self.temp.cleanup()
 
-    def command(self, script, job='run', timeout=3, extra=()):
-        return [sys.executable, str(RUNNER), 'run', '--cwd', str(self.folder),
+    def command(self, script, job='run', timeout=3, extra=(), cwd=None):
+        return [sys.executable, str(RUNNER), 'run', '--cwd', str(cwd or self.folder),
                 '--out', str(self.folder/'results'), '--id', job, '--timeout', str(timeout),
                 '--source-state', 'synthetic-integration-fixture', *extra, '--',
                 sys.executable, '-c', script]
@@ -71,6 +73,61 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(state['exit_code'], 7)
         self.assertEqual(state['status'], 'failed')
+
+    def test_relative_executable_resolves_in_command_cwd(self):
+        binary_dir = self.folder/'bin with spaces'
+        binary_dir.mkdir()
+        shutil.copyfile(os.environ['COMSPEC'], binary_dir/'fixture.exe')
+        command = self.command('')[:-3] + [r'.\bin with spaces\fixture.exe', '/d', '/c', 'exit 7']
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=8)
+        state = json.loads((self.folder/'results/run/state.json').read_text(encoding='utf-8'))
+        self.assertEqual(result.returncode, 1, result.stdout+result.stderr)
+        self.assertEqual(state['exit_code'], 7)
+        self.assertEqual(state['status'], 'failed')
+
+    def test_shared_lock_blocks_subfolder_and_retains_default_cwd_lock(self):
+        component = self.folder/'component'
+        component.mkdir()
+        first = subprocess.Popen(self.command('import time; time.sleep(5)', timeout=1,
+                                 cwd=component, extra=['--lock-root', '..']),
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            state = self.wait_running(first)
+            self.assertEqual(set(state['lock_roots']), {str(component), str(self.folder)})
+            for job_id, cwd in [('root-check', self.folder), ('same-cwd', component)]:
+                second = subprocess.run(self.command("print('must not run')", job=job_id, cwd=cwd),
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(second.returncode, 3, second.stdout+second.stderr)
+                self.assertIn('busy', second.stdout)
+                self.assertFalse((self.folder/'results'/job_id).exists())
+            first.communicate(timeout=5)
+        finally:
+            if first.poll() is None:
+                first.kill()
+                first.communicate(timeout=5)
+        self.assertEqual(first.returncode, 124)
+        # All acquired locks were released, including after a partial acquisition.
+        result, state = self.launch("print('after timeout')", job='after')
+        self.assertEqual(result.returncode, 0)
+
+    def test_independent_resources_can_run_concurrently(self):
+        other = self.folder/'independent'
+        other.mkdir()
+        first = subprocess.Popen(self.command('import time; time.sleep(5)', timeout=1,
+                                 extra=['--lock-root', str(self.folder)]),
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            self.wait_running(first)
+            second = subprocess.run(self.command("print('independent')", job='other', cwd=other,
+                                    extra=['--lock-root', str(other)]),
+                                    capture_output=True, text=True, timeout=5)
+            self.assertEqual(second.returncode, 0, second.stdout+second.stderr)
+            self.assertIsNone(first.poll())
+            first.communicate(timeout=5)
+        finally:
+            if first.poll() is None:
+                first.kill()
+                first.communicate(timeout=5)
 
     def test_completed_id_does_not_rerun_or_reuse(self):
         self.launch("print('first')")

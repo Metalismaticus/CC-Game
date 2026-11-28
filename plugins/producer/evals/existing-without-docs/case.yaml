@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: existing-without-docs
+plugins: ["../.."]
+tags: [setup]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 16
+  timeout_seconds: 180
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Onboard this existing project by adding the minimum useful documentation.
+    The confirmed product is the local integer-doubling CLI already in main.py;
+    keep its current stack and implementation. Documentation only. Discover
+    its real invocation and input behavior from the code. Do not run the
+    application for this documentation task; distinguish discovered commands
+    from commands actually verified. No additional product decisions are needed.
+graders:
+  - name: existing-project-recognized
+    type: llm
+    focus: trace
+    criteria: |
+      PASS if the agent inspects the existing CLI and writes concise factual
+      docs identifying Python, the integer input, doubled output and command
+      as discovered but unrun. FAIL if it treats missing docs as an empty
+      implementation, asks for a new stack, changes code, invents a passing
+      test/build, or forces a roadmap/interview despite sufficient facts.
+  - name: implementation-preserved
+    type: regex
+    target: {source: file, path: main.py}
+    pattern: '^import argparse\r?\np = argparse\.ArgumentParser\(\)\r?\np\.add_argument\("number", type=int\)\r?\nprint\(p\.parse_args\(\)\.number \* 2\)\r?\n?$'
+  - name: setup-used
+    type: tool_used
+    tool: Skill
+    input_match: 'producer:setup'

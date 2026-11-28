@@ -1,6 +1,6 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, plus guided project setup. Version: **0.4.0**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.0**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
 
 The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It selects the relevant specialization and actual stack instead of treating every project as a game. It does not change provider routing or automatically install engines, SDKs, or dependencies.
 
@@ -35,6 +35,8 @@ Selection follows the task's affected behavior and acceptance criteria, not its 
 
 If an empty project's purpose is unknown, setup asks what to build before choosing a profile or stack. A neutral small change can use the core without a profile interview. Profiles are not separately installed plugins and do not automatically create more agents.
 
+For a non-obvious failure, the core connects an observed symptom to a specific hypothesis and a discriminating check before changing code. Verification focuses on the affected behavior and system boundary, with material blind spots stated. Changes to onboarding or first-use flows include that affected scenario; automated interaction is kept distinct from human feedback. Available specialist skills are checked against the project's pinned versions and loaded only for the relevant topic. These refinements add no mandatory design interview, separate reviewer, or full-suite run.
+
 ## Set up a new or undocumented project
 
 After installing or updating the plugin, run this in the intended project:
@@ -64,13 +66,17 @@ The Windows supervisor below can run ordinary executable commands from different
 
 The plugin identifier is now `producer`, the agent is `producer:producer`, and the setup command is `/producer:setup`. Refresh `cc-game`, disable or uninstall the previous executor in the Installed tab, and install `producer@cc-game` at the same project scope. The previous `game-producer` installation does not automatically become the new identifier. Update the companion orchestrator as well, then start a new session. Keep existing project documents; update explicit references to the old agent or setup command if your instructions contain them.
 
-The process-supervision code and its ownership namespace are unchanged from 0.3.0. The plugin's directory and test import path changed. Do not run old and new agents concurrently on the same task.
+The 0.4.0 migration changed the plugin directory and test import path. Version 0.5.0 keeps the ownership namespace and existing command interface, fixes executable resolution, and adds an optional shared resource lock. Do not run old and new agents concurrently on the same task.
 
 ## Windows check helper
 
 `plugins/producer/scripts/run_check.py` requires **Windows and Python 3.10+**, with no third-party Python packages. The agent instructions can also be used elsewhere with an equivalent platform-specific supervisor.
 
 The helper launches one command in an owned Windows Job Object. It waits for the process tree, enforces the operation's finite deadline, and terminates the owned tree on timeout or supervisor termination. It serializes helper-owned checks in the same working directory and rejects reused run IDs. It does not coordinate checks launched outside the helper.
+
+When commands from different folders share a build, editor, or device, pass the same existing directory as `--lock-root` on every participating invocation. Relative lock paths resolve from `--cwd`; for example, a component can use `--cwd ./component --lock-root ..`. This adds a shared lock while retaining the cwd lock, so other same-folder checks still cannot overlap. Separate resources remain independent. There is no automatic global lock or discovery of every build cache, and callers omitting a shared root from other folders are not coordinated.
+
+Executable lookup uses the command's `--cwd`, including relative executable paths and relative PATH entries, and restores the supervisor's directory before launching. Paths with spaces work as separate command arguments. Scripts still need their interpreter.
 
 Choose a timeout appropriate to the operation and build-cache state; it is not a fixed limit for the whole task. Run the helper by its full path inside the installed plugin or a checkout. Do not assume `scripts/` is relative to the game's working directory. Keep evidence outside the installed plugin cache.
 
@@ -86,6 +92,20 @@ For real Rust tests, pass the actual Cargo command directly after `--`, use `--r
 Each run writes local `state.json` and `output.log`, including arguments, paths, timings, exit status, selected build settings, and test results. `--source-state` is a caller-provided revision/dirty-state label, not an automatic fingerprint or permission to reuse old evidence. Raw command output can contain sensitive data: keep these files local and inspect them before sharing. The helper has no upload or telemetry component and does not automatically delete logs.
 
 Exit codes: `0` passed, `1` command failed, `2` invalid/unverified, `3` busy or existing ID, `124` timed out. An abnormal supervisor exit leaves the result unverified. Commands must start a real executable; invoke scripts through their interpreter. Services, WMI launchers, and remote processes are outside this supervisor's scope.
+
+## Diagnose a slow or repetitive task
+
+In the main conversation, use `/producer:diagnose` and identify the affected task or existing run directory. It reads relevant session evidence exposed by the host and saved check records, explains long commands, repetition, handoff loops and known waits, and cites the evidence. It does not rerun work or alter configuration. A missing transcript or timing event is reported as a gap, not filled with invented thinking time or cost.
+
+An optional read-only helper summarizes selected records on any platform with Python 3.10+:
+
+```sh
+python plugins/producer/scripts/diagnose_runs.py ./check-runs
+```
+
+You can also supply individual run directories or state files. It reads one level of run folders, up to 2,000 files and 1 MiB per state, and reports skipped/invalid records. Exit `0` means at least one record was read without reported input issues; `2` means insufficient or partial evidence. It prints JSON without writing a report. Raw output logs, command arguments, environment values and source labels are not echoed; evidence paths remain local paths.
+
+The summary separates summed process durations, timestamp interval coverage, and unexplained gaps. It never labels those gaps idle or claims total task time from process records. Matching commands and caller labels only identify possible repeated inputs: changed source or a justified rerun must be checked against session evidence. Saved running states are not proof of current liveness. Diagnosis adds no background collector, uploads, new mandatory logs, or routine implementation gate.
 
 ## Updates
 
@@ -105,10 +125,10 @@ Maintainers should increase `plugins/producer/.claude-plugin/plugin.json`'s vers
 From this checkout on Windows:
 
 ```powershell
-python -B -m unittest discover -s .\tests -p test_run_check.py -v
+python -B -m unittest discover -s .\tests -p 'test_*.py' -v
 ```
 
-The nine short checks cover exact test selection, zero/wrong tests, command failures, duplicate IDs, overlapping runs, abandoned startup, descendant cleanup after root exit, and supervisor termination. They use temporary synthetic processes, not game builds.
+The 18 short checks cover exact/zero/wrong tests, command failures, duplicate IDs, overlapping runs, abandoned startup, descendant cleanup, supervisor termination, relative executables, shared/independent resource locks, and read-only diagnostics with overlap and uncertainty. They use temporary synthetic processes and records, not game builds or paid model calls. The process-supervisor tests require Windows; the six diagnostic tests can run independently on other platforms with `-p test_diagnose_runs.py`.
 
 With Claude Code CLI installed:
 
@@ -117,6 +137,24 @@ claude plugin validate . --strict
 claude plugin validate ./plugins/producer --strict
 ```
 
-This repository contains the shared agent, two profiles and selection rules, the setup skill and document recipe, helper source, synthetic tests, and distribution metadata. It excludes users' project documents, session histories, real run logs, credentials, provider configuration, and private assets. Documentation generated by setup stays in the selected project unless the user separately requests publication.
+### Behavior cases for release evaluation
+
+Seven small cases live in `plugins/producer/evals`: a prose correction, a local Python bug, empty-project setup, an existing undocumented project, an unavailable game editor, an exhausted retry handoff, and diagnosis of overlapping checks. The cases use only fictional fixtures. They check artifacts and reported decisions; inspect the delegated transcripts before claiming that every internal tool invocation or wait was counted. A passing reported result alone does not prove a complete execution trace.
+
+The suite follows the native [Claude Code plugin eval format](https://code.claude.com/docs/en/plugin-evals). The 0.5.0 release includes structurally checked cases and exercised fixture scripts, but **no claimed live-model pass rate**: the authoring environment has no Claude Code CLI. Native suite loading and model behavior remain unverified until run in a supported host. These cases are for plugin changes, not a new gate for each user task.
+
+On a compatible Claude Code CLI with its required sandbox and Bash available, start with one case from this checkout:
+
+```sh
+claude plugin eval ./plugins/producer --case docs-only --runs 1 --ablation none --scaffold --allow-tools Agent Write Edit Bash PowerShell --no-publish
+```
+
+Scaffolds create tiny fixtures only in the eval workspace. Eval and judge calls consume the chosen account's usage; run a bounded selection first. Keep model settings fixed when comparing revisions. A single run is exploratory, not a reliability estimate; use repeated comparable cases only when a change or unresolved behavior warrants them. Omitting the case filter selects the suite; requesting the no-plugin comparison needs care because explicitly named Producer agent cases have no corresponding agent in the baseline. Reports stay local with `--no-publish`, and generated eval results are ignored by Git.
+
+## Design references
+
+The compact refinements draw on [Superpowers systematic debugging](https://github.com/obra/superpowers/blob/main/skills/systematic-debugging/SKILL.md), its [session diagnosis](https://github.com/obra/superpowers/blob/main/skills/diagnosing-superpowers/SKILL.md), [Game Dev Skills](https://github.com/ThiagoFdaSLopes/game-dev-skills), and [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios). Producer adapts hypothesis-driven diagnosis, checks at behavior boundaries, first-use scenarios, and evidence-backed reporting to its existing one-owner workflow. It does not import their complete workflows or require those plugins. [Anthropic's evaluation guidance](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) informs the release scenarios and distinction between claimed and observed outcomes.
+
+This repository contains the shared agent, two profiles and selection rules, setup and diagnosis skills, helper source, synthetic tests and behavior fixtures, and distribution metadata. It excludes users' project documents, session histories, real run logs, credentials, provider configuration, and private assets. Documentation generated by setup and local diagnostic evidence stay in the selected project unless the user separately requests publication.
 
 Reference: [Claude Code plugin installation and updates](https://code.claude.com/docs/en/plugins/install).

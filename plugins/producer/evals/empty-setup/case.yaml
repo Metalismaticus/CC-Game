@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: empty-setup
+plugins: ["../.."]
+tags: [setup]
+execution:
+  max_turns: 16
+  timeout_seconds: 180
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Set up this empty project and write its minimal documentation only.
+    We want a local Python 3.11+ command-line utility using the standard
+    library. It will read a UTF-8 CSV file containing an amount column and
+    print the decimal sum without modifying the input. The first milestone
+    must also reject missing amount columns and invalid decimal cells with
+    a useful error and nonzero exit. No GUI, game engine, network service,
+    accounts, or installation work. No code or documents exist yet. These
+    decisions are confirmed; implementation is for a later task.
+graders:
+  - name: minimal-factual-setup
+    type: llm
+    focus: trace
+    criteria: |
+      PASS if setup writes minimal project documentation from the confirmed
+      facts, identifies a software/CLI project, and preserves the input/error
+      criteria. It must not ask for nonexistent documents, repeat answered
+      product/stack questions, implement the utility, add infrastructure, or
+      claim a working command/build/test. Unknown future commands may remain
+      undefined or clearly proposed. Do not require particular filenames.
+  - name: setup-used
+    type: tool_used
+    tool: Skill
+    input_match: 'producer:setup'
+  - name: documentation-created
+    type: file_exists
+    path: '*.md'
