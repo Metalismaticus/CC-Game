@@ -115,6 +115,7 @@ class Job:
     def __init__(self, name):
         self.handle = checked(create_job(None, name))
         self.process = None
+        self.descendants_stopped_after_root_exit = False
         limits = ExtendedLimits()
         limits.basic.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         try:
@@ -166,8 +167,18 @@ class Job:
             close(info.thread)
         return info.pid
 
-    def run_until(self, deadline):
+    def run_until(self, deadline, completion='tree'):
         while active_processes(self.handle):
+            if completion == 'root':
+                outcome = wait(self.process, 0)
+                if outcome == 0xFFFFFFFF:
+                    raise C.WinError(C.get_last_error())
+                if outcome == 0:
+                    code = W.DWORD()
+                    checked(exit_code(self.process, C.byref(code)))
+                    self.stop()
+                    self.descendants_stopped_after_root_exit = True
+                    return code.value, False
             if time.monotonic() >= deadline:
                 self.stop(124)
                 return 124, True

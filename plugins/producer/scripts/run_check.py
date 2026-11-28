@@ -1,7 +1,8 @@
 """Run one Windows check with a real process-tree deadline and local evidence.
 
 run --cwd DIR --out DIR --id NAME --timeout SECONDS --source-state LABEL
-    [--lock-root DIR] [--require-tests] [--expected-test FULL_NAME ...] -- executable arguments
+    [--lock-root DIR] [--completion tree|root]
+    [--require-tests] [--expected-test FULL_NAME ...] -- executable arguments
 status PATH_TO_RUN_DIRECTORY
 
 No shell, installs, network collector, auto-retries, or automatic evidence reuse.
@@ -51,11 +52,38 @@ def assess_tests(path, expected):
                 summaries += 1
                 passed += int(summary[1])
                 failed += int(summary[2])
-            test = re.match(r'^test (\S+) \.\.\. ok\s*$', line.strip())
+            test = re.match(r'^test (.+?) \.\.\. ok\s*$', line.strip())
             if test:
                 matched.add(test[1])
     return {'summary_count': summaries, 'passed': passed, 'failed': failed,
             'missing_expected_tests': sorted(set(expected) - matched)}
+
+
+def is_cargo_test_run(command):
+    """Recognize ordinary Cargo test executions, not listings/builds or app args.
+
+    Explicit --require-tests remains necessary for custom aliases/launchers.
+    """
+    if Path(command[0]).stem.lower() != 'cargo':
+        return False
+    tokens = iter(command[1:])
+    for token in tokens:
+        if token.startswith('+'):
+            continue  # rustup toolchain selector
+        if token in ('--color', '--config', '-C', '-Z'):
+            next(tokens, None)
+            continue
+        if (token in ('--offline', '--locked', '--frozen', '--verbose', '--quiet', '-q')
+                or re.fullmatch(r'-v+', token) or token.startswith(('--color=', '--config=', '-Z'))):
+            continue
+        if token not in ('test', 't'):
+            return False
+        remaining = list(tokens)
+        split = remaining.index('--') if '--' in remaining else len(remaining)
+        cargo_args, test_args = remaining[:split], remaining[split+1:]
+        return not (set(cargo_args) & {'--no-run', '--help', '-h'}
+                    or set(test_args) & {'--list', '--help', '-h'})
+    return False
 
 
 def run(args):
@@ -95,13 +123,14 @@ def run(args):
             return 3
         output_path, state_path = run_dir/'output.log', run_dir/'state.json'
         job_name = 'Local\\GameProducerCheckJob-' + key(os.path.normcase(str(run_dir)))
-        requires_tests = bool(args.require_tests or args.expected_test or
-                              (Path(command[0]).stem.lower() == 'cargo' and 'test' in command[1:]))
+        requires_tests = bool(args.require_tests or args.expected_test or is_cargo_test_run(command))
         state = {'schema': 1, 'job_id': args.id, 'job_name': job_name, 'status': 'starting',
                  'cwd': str(cwd), 'argv': command, 'source_state': args.source_state,
-                  'lock_roots': [str(roots[name]) for name in sorted(roots)],
+                 'lock_roots': [str(roots[name]) for name in sorted(roots)],
                  'source_state_is_caller_label': True, 'timeout_seconds': args.timeout,
                  'started_at': now(), 'runner_pid': os.getpid(), 'require_tests': requires_tests,
+                 'verification_scope': 'rust_tests' if requires_tests else 'process',
+                 'completion_mode': args.completion,
                  'expected_tests': args.expected_test, 'output_log': str(output_path),
                  'build_env': {k: os.environ[k] for k in ('CARGO_TARGET_DIR', 'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS') if k in os.environ}}
         save(state_path, state)
@@ -113,9 +142,10 @@ def run(args):
             save(state_path, state)
             emit({'status': 'running', 'job_id': args.id, 'state_path': str(state_path), 'pid': state['pid']})
             sys.stdout.flush()
-            code, timed_out = job.run_until(started + args.timeout)
+            code, timed_out = job.run_until(started + args.timeout, completion=args.completion)
         state.update(exit_code=code, finished_at=now(), duration_seconds=round(time.monotonic()-started, 3),
-                     process_tree_stopped=True)
+                     process_tree_stopped=True,
+                     descendants_stopped_after_root_exit=job.descendants_stopped_after_root_exit)
         state['status'] = 'timed_out' if timed_out else 'failed' if code else 'passed'
         result = 124 if timed_out else 1 if code else 0
         if requires_tests:
@@ -172,6 +202,8 @@ def main():
     launch.add_argument('--source-state', required=True)
     launch.add_argument('--lock-root', type=Path,
                         help='Shared build/resource directory; relative to --cwd. Also keeps the cwd lock.')
+    launch.add_argument('--completion', choices=('tree', 'root'), default='tree',
+                        help='tree waits for all descendants; root reaps owned helpers after a synchronous launcher exits.')
     launch.add_argument('--require-tests', action='store_true')
     launch.add_argument('--expected-test', action='append', default=[])
     launch.add_argument('command', nargs=argparse.REMAINDER)

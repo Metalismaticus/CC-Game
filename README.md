@@ -1,6 +1,6 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.0**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.1**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
 
 The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It selects the relevant specialization and actual stack instead of treating every project as a game. It does not change provider routing or automatically install engines, SDKs, or dependencies.
 
@@ -74,6 +74,8 @@ The 0.4.0 migration changed the plugin directory and test import path. Version 0
 
 The helper launches one command in an owned Windows Job Object. It waits for the process tree, enforces the operation's finite deadline, and terminates the owned tree on timeout or supervisor termination. It serializes helper-owned checks in the same working directory and rejects reused run IDs. It does not coordinate checks launched outside the helper.
 
+By default, `--completion tree` waits for every owned descendant. For a **synchronous command whose main process waits for its required work**, `--completion root` preserves its exit code, terminates any remaining owned helpers and confirms cleanup before releasing locks. This avoids false timeouts from toolchain helpers: the 0.5.1 audit observed `vctip.exe` remaining after successful Cargo/MSVC checks. Do not use root mode for a launcher that returns before its background work completes. It does not disable timeouts or test-result validation. Run evidence records the mode, verification scope, and whether descendants were stopped after root exit.
+
 When commands from different folders share a build, editor, or device, pass the same existing directory as `--lock-root` on every participating invocation. Relative lock paths resolve from `--cwd`; for example, a component can use `--cwd ./component --lock-root ..`. This adds a shared lock while retaining the cwd lock, so other same-folder checks still cannot overlap. Separate resources remain independent. There is no automatic global lock or discovery of every build cache, and callers omitting a shared root from other folders are not coordinated.
 
 Executable lookup uses the command's `--cwd`, including relative executable paths and relative PATH entries, and restores the supervisor's directory before launching. Paths with spaces work as separate command arguments. Scripts still need their interpreter.
@@ -87,7 +89,7 @@ python .\plugins\producer\scripts\run_check.py run --cwd . --out .\check-runs --
 python .\plugins\producer\scripts\run_check.py status .\check-runs\example-001
 ```
 
-For real Rust tests, pass the actual Cargo command directly after `--`, use `--require-tests`, and add `--expected-test` with each fully qualified target name for focused checks. If uncertain, list the test names first. Zero passed tests, a missing expected test, or a missing summary cannot pass verification. The parser supports standard Rust libtest text output; other runners require an appropriate result parser.
+For real Rust tests, pass the actual Cargo command directly after `--`, use `--require-tests`, and add `--expected-test` with each full target name for focused checks, including the path and line for a doctest. If uncertain, list the test names first. Zero passed tests, a missing expected test, or a missing summary cannot pass test verification. The parser supports standard Rust libtest text output, including names with spaces; other runners require an appropriate result parser. Ordinary `cargo test`/`cargo t` invocations are detected automatically; custom aliases and indirect launchers require explicit test flags. Build-only (`cargo test --no-run`), help, and listing (`cargo test -- --list`) commands are process checks unless test evidence was explicitly required. Their zero exit code never establishes an executed-test pass.
 
 Each run writes local `state.json` and `output.log`, including arguments, paths, timings, exit status, selected build settings, and test results. `--source-state` is a caller-provided revision/dirty-state label, not an automatic fingerprint or permission to reuse old evidence. Raw command output can contain sensitive data: keep these files local and inspect them before sharing. The helper has no upload or telemetry component and does not automatically delete logs.
 
@@ -105,7 +107,7 @@ python plugins/producer/scripts/diagnose_runs.py ./check-runs
 
 You can also supply individual run directories or state files. It reads one level of run folders, up to 2,000 files and 1 MiB per state, and reports skipped/invalid records. Exit `0` means at least one record was read without reported input issues; `2` means insufficient or partial evidence. It prints JSON without writing a report. Raw output logs, command arguments, environment values and source labels are not echoed; evidence paths remain local paths.
 
-The summary separates summed process durations, timestamp interval coverage, and unexplained gaps. It never labels those gaps idle or claims total task time from process records. Matching commands and caller labels only identify possible repeated inputs: changed source or a justified rerun must be checked against session evidence. Saved running states are not proof of current liveness. Diagnosis adds no background collector, uploads, new mandatory logs, or routine implementation gate.
+The summary separates summed process durations, timestamp interval coverage, and unexplained gaps. Missing duration totals are null rather than zero. Malformed/duplicate fields, nonfinite or unsupported duration values, and input-access failures produce explicit partial-evidence issues; valid selected records are retained. It never labels gaps idle or claims total task time from process records. Matching commands and caller labels only identify possible repeated inputs: changed source or a justified rerun must be checked against session evidence. Timeout and completion mode also distinguish supervision inputs. Saved running states are not proof of current liveness. Diagnosis adds no background collector, uploads, new mandatory logs, or routine implementation gate.
 
 ## Updates
 
@@ -128,7 +130,7 @@ From this checkout on Windows:
 python -B -m unittest discover -s .\tests -p 'test_*.py' -v
 ```
 
-The 18 short checks cover exact/zero/wrong tests, command failures, duplicate IDs, overlapping runs, abandoned startup, descendant cleanup, supervisor termination, relative executables, shared/independent resource locks, and read-only diagnostics with overlap and uncertainty. They use temporary synthetic processes and records, not game builds or paid model calls. The process-supervisor tests require Windows; the six diagnostic tests can run independently on other platforms with `-p test_diagnose_runs.py`.
+The 27 short checks cover exact/zero/wrong tests and doctest names, Cargo execution versus listing/building, command failures, duplicate IDs, overlapping runs, abandoned startup, both completion modes, descendant cleanup, supervisor termination, relative executables, shared/independent resource locks and partial lock acquisition, plus read-only diagnostics with malformed/missing evidence, overlap and uncertainty. They use temporary synthetic processes and records, not game builds or paid model calls. The process-supervisor tests require Windows; the ten diagnostic tests can run independently on other platforms with `-p test_diagnose_runs.py`. The 0.5.1 audit also exercised a dependency-free Rust crate offline: build-only, test listing, and an exact-name doctest passed under root completion with owned helper cleanup.
 
 With Claude Code CLI installed:
 
@@ -141,9 +143,9 @@ claude plugin validate ./plugins/producer --strict
 
 Seven small cases live in `plugins/producer/evals`: a prose correction, a local Python bug, empty-project setup, an existing undocumented project, an unavailable game editor, an exhausted retry handoff, and diagnosis of overlapping checks. The cases use only fictional fixtures. They check artifacts and reported decisions; inspect the delegated transcripts before claiming that every internal tool invocation or wait was counted. A passing reported result alone does not prove a complete execution trace.
 
-The suite follows the native [Claude Code plugin eval format](https://code.claude.com/docs/en/plugin-evals). The 0.5.0 release includes structurally checked cases and exercised fixture scripts, but **no claimed live-model pass rate**: the authoring environment has no Claude Code CLI. Native suite loading and model behavior remain unverified until run in a supported host. These cases are for plugin changes, not a new gate for each user task.
+The suite follows the native [Claude Code plugin eval format](https://code.claude.com/docs/en/plugin-evals). Cases and fixture scripts are checked structurally and locally. During the 0.5.1 audit, Claude Code 2.1.316 validated the marketplace/plugin and loaded the diagnosis case with Producer's skills. Its model request returned HTTP 401 authentication errors before any assistant/tool response, so **no live-model behavior pass rate is claimed**. The earlier 0.5.0 note that the CLI was unavailable reflected PATH discovery only; a local executable was subsequently found. These cases are for plugin changes, not a new gate for each user task.
 
-On a compatible Claude Code CLI with its required sandbox and Bash available, start with one case from this checkout:
+On a compatible, authenticated Claude Code CLI with its required sandbox and Bash available, start with one case from this checkout. On Windows, ensure `bash` on this process's PATH is Git Bash rather than an unconfigured WSL launcher; `CLAUDE_CODE_GIT_BASH_PATH` alone did not select the scaffold shell in the audit. Use the CLI's absolute path when it is not on PATH:
 
 ```sh
 claude plugin eval ./plugins/producer --case docs-only --runs 1 --ablation none --scaffold --allow-tools Agent Write Edit Bash PowerShell --no-publish

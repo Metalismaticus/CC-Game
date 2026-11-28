@@ -19,7 +19,7 @@ Resolve `scripts/diagnose_runs.py` from this plugin's root. Optionally run it wi
 python <plugin-root>/scripts/diagnose_runs.py <check-runs-directory>
 ```
 
-It reads only the named state files or one level of run directories, at most 1 MiB per state and 2,000 files. It reports recorded durations, interval coverage, and possible repeated command/input labels with evidence paths. It omits raw commands, environment values, and source labels from its output. These limits do not imply complete session coverage. If Python is unavailable, inspect the relevant records directly; do not install a runtime for diagnosis.
+It reads only the named state files or one level of run directories, at most 1 MiB per state and 2,000 files. It reports recorded durations, interval coverage, and possible repeated command/input labels with evidence paths. Unavailable duration totals are null, not zero; malformed records or unreadable inputs are reported without discarding other valid records. It omits raw commands, environment values, and source labels from its output. These limits do not imply complete session coverage. If Python is unavailable, inspect the relevant records directly; do not install a runtime for diagnosis.
 
 ## Reconstruct only what the evidence shows
 

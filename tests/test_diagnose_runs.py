@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('diagnose_runs', ROOT/'plugins/producer/scripts/diagnose_runs.py')
@@ -64,6 +65,12 @@ class DiagnoseTests(unittest.TestCase):
         self.assertEqual(report['timing']['duration_records'], 0)
         self.assertIsNone(report['timing']['covered_interval_seconds'])
 
+    def test_changed_supervision_inputs_are_not_grouped_as_identical(self):
+        self.record('tree', completion_mode='tree', timeout_seconds=10)
+        self.record('root', completion_mode='root', timeout_seconds=10)
+        self.record('longer', completion_mode='tree', timeout_seconds=20)
+        self.assertEqual(DIAG.summarize([self.folder])['possible_repeated_inputs'], [])
+
     def test_invalid_or_missing_records_are_visible_without_echoing_contents(self):
         path = self.folder/'bad.json'
         path.write_text('PRIVATE_MALFORMED_INPUT', encoding='utf-8')
@@ -78,6 +85,40 @@ class DiagnoseTests(unittest.TestCase):
             code = DIAG.main([str(self.folder)])
         self.assertEqual(code, 2)
         self.assertEqual(json.loads(output.getvalue())['records_read'], 0)
+
+    def test_invalid_numbers_schemas_and_duplicate_fields_are_reported(self):
+        invalid = [dict(schema=True, status='passed'), dict(schema=1.0, status='passed'),
+                   dict(schema=1, status=[]), dict(schema=1, status='passed', duration_seconds=10**400),
+                   dict(schema=1, status='passed', duration_seconds=float('inf')),
+                   dict(schema=1, status='passed', duration_seconds=-2)]
+        samples = [json.dumps(data) for data in invalid]
+        samples.append('{"schema":1,"status":"failed","status":"passed"}')
+        path = self.folder/'invalid.json'
+        for content in samples:
+            with self.subTest(content_length=len(content)):
+                path.write_text(content, encoding='utf-8')
+                report = DIAG.summarize([path])
+                self.assertEqual(report['records_read'], 0)
+                self.assertEqual(len(report['issues']), 1)
+                self.assertIsNone(report['timing']['sum_reported_process_seconds'])
+
+    def test_absent_duration_is_unknown_and_aggregate_overflow_is_reported(self):
+        missing = self.record('missing-duration', duration_seconds=None)
+        report = DIAG.summarize([missing])
+        self.assertIsNone(report['timing']['sum_reported_process_seconds'])
+        a = self.record('large-a', duration_seconds=1e308)
+        b = self.record('large-b', duration_seconds=1e308)
+        report = DIAG.summarize([a, b])
+        self.assertIsNone(report['timing']['sum_reported_process_seconds'])
+        self.assertIn({'issue': 'duration_total_overflow'}, report['issues'])
+        json.dumps(report, allow_nan=False)
+
+    def test_unreadable_directory_does_not_discard_other_records(self):
+        good = self.record('good')
+        with mock.patch.object(Path, 'glob', side_effect=PermissionError('fixture')):
+            report = DIAG.summarize([self.folder, good])
+        self.assertEqual(report['records_read'], 1)
+        self.assertEqual(report['issues'][0]['issue'], 'unreadable_input')
 
     def test_read_only_bounded_discovery_and_duplicate_paths(self):
         path = self.record('one')

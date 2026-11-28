@@ -14,6 +14,7 @@ SCRIPTS = ROOT/'plugins'/'producer'/'scripts'
 RUNNER = SCRIPTS/'run_check.py'
 sys.path.insert(0, str(SCRIPTS))
 from win_job import inspect_job
+from run_check import is_cargo_test_run
 
 
 class RunnerTests(unittest.TestCase):
@@ -68,6 +69,41 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(state['tests']['missing_expected_tests'], ['required'])
 
+    def test_doctest_name_with_spaces_is_matched_exactly(self):
+        name = r'src\lib.rs - add (line 2)'
+        script = f"print({('test '+name+' ... ok')!r}); print('test result: ok. 1 passed; 0 failed;')"
+        result, state = self.launch(script, extra=['--expected-test', name])
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        self.assertEqual(state['tests']['missing_expected_tests'], [])
+
+    def test_cargo_detection_separates_execution_from_build_and_listing(self):
+        for args in [('test',), ('+stable', 'test', '--offline'), ('--config', 'x=y', 't')]:
+            with self.subTest(args=args):
+                self.assertTrue(is_cargo_test_run(['cargo.exe', *args]))
+        for args in [('test', '--no-run'), ('test', '--', '--list'), ('test', '--help'),
+                     ('run', '--', 'test'), ('--config', 'test', 'build')]:
+            with self.subTest(args=args):
+                self.assertFalse(is_cargo_test_run(['cargo.exe', *args]))
+
+    def test_root_completion_reaps_helpers_and_preserves_root_result(self):
+        for code in (0, 7):
+            script = ('import subprocess,sys; '
+                      'subprocess.Popen([sys.executable,"-c","import time; time.sleep(30)"]); '
+                      f'sys.exit({code})')
+            result, state = self.launch(script, job=f'root-{code}', timeout=2,
+                                        extra=['--completion', 'root'])
+            self.assertEqual(result.returncode, 0 if code == 0 else 1, result.stdout+result.stderr)
+            self.assertEqual(state['exit_code'], code)
+            self.assertTrue(state['descendants_stopped_after_root_exit'])
+            self.assertTrue(state['process_tree_stopped'])
+            self.assertIsNone(inspect_job(state['job_name']))
+
+    def test_root_completion_does_not_substitute_for_test_evidence(self):
+        script = 'import subprocess,sys; subprocess.Popen([sys.executable,"-c","import time; time.sleep(30)"])'
+        result, state = self.launch(script, extra=['--completion', 'root', '--require-tests'])
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(state['status'], 'unverified_tests')
+
     def test_process_failure_preserved(self):
         result, state = self.launch('import sys; sys.exit(7)')
         self.assertEqual(result.returncode, 1)
@@ -106,9 +142,31 @@ class RunnerTests(unittest.TestCase):
                 first.kill()
                 first.communicate(timeout=5)
         self.assertEqual(first.returncode, 124)
-        # All acquired locks were released, including after a partial acquisition.
+        # The timed-out run releases both resources.
         result, state = self.launch("print('after timeout')", job='after')
         self.assertEqual(result.returncode, 0)
+
+    def test_busy_shared_resource_releases_an_already_acquired_cwd_lock(self):
+        first_cwd, second_cwd, shared = [self.folder/name for name in ('a-first', 'b-second', 'z-resource')]
+        for folder in (first_cwd, second_cwd, shared):
+            folder.mkdir()
+        first = subprocess.Popen(self.command('import time; time.sleep(30)', timeout=3,
+                                 cwd=first_cwd, extra=['--lock-root', str(shared)]),
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            self.wait_running(first)
+            blocked = subprocess.run(self.command("print('must not run')", job='blocked', cwd=second_cwd,
+                                     extra=['--lock-root', str(shared)]),
+                                     capture_output=True, text=True, timeout=5)
+            self.assertEqual(blocked.returncode, 3, blocked.stdout+blocked.stderr)
+            independent = subprocess.run(self.command("print('cwd released')", job='released', cwd=second_cwd),
+                                         capture_output=True, text=True, timeout=5)
+            self.assertEqual(independent.returncode, 0, independent.stdout+independent.stderr)
+            self.assertIsNone(first.poll())
+        finally:
+            if first.poll() is None:
+                first.kill()
+            first.communicate(timeout=5)
 
     def test_independent_resources_can_run_concurrently(self):
         other = self.folder/'independent'
