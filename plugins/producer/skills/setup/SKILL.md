@@ -1,49 +1,69 @@
 ---
 name: setup
-description: Set up a new or undocumented software or game project. Use when the user asks to onboard a project, create missing project instructions, or gather missing requirements before substantial implementation. Select the relevant specialization, discover the actual stack, and write minimal documentation from existing materials and owner decisions. Do not run an onboarding interview for a routine fix with enough context.
+description: Set up a new or undocumented software or game project by resolving missing requirements and creating minimal project instructions. Not an onboarding interview for routine fixes with enough context.
 ---
 
 # Project setup
 
-Prepare the active project for useful implementation without importing assumptions from another product. Run this conversation in the main session so the owner can supply decisions and materials. The explicit command is `/producer:setup`; relevant natural-language setup requests can also invoke this skill. Installation alone does not run setup or edit project files.
+Run `/producer:setup` or a matching setup request in the main conversation. Installation alone changes
+nothing. This prepares documentation and the next authorized task; it does not install software or authorize
+an entire roadmap.
 
-Setup produces a small, factual project handoff. It is not a software installer, a full product-design exercise, or permission to implement the entire roadmap. If implementation was also requested, continue the first authorized task once its prerequisites are resolved.
+## Inspect
 
-## 1. Inspect what is already available
+- Identify the active root and requested component. Read applicable instructions, relevant docs,
+  manifests/lockfiles, scripts/CI, and representative source/assets. Use targeted discovery; exclude generated
+  files, caches, large assets, and other projects/home directories.
+- Follow [profile selection](../../profiles/selection.md); read only the relevant
+  [games](../../profiles/games.md) or [software](../../profiles/software.md) intake. Unknown empty projects
+  need product intent first; mixed projects need one component mapping, not two interviews.
+- Establish actual stack, pinned versions, platforms, package root, and known commands. A manifest requirement
+  is not proof of an installed tool. Do not infer engines from languages, upgrade the stack, or install tools
+  during discovery. Consult version-matched official docs only for unresolved facts.
+- Reuse documents by purpose, regardless of filename/language. Missing `CLAUDE.md` or `ROADMAP.md` is not
+  itself a blocker; missing docs do not make existing code an empty project.
 
-- Identify the active project root and, in a monorepo, the component/package actually requested. Inspect applicable instructions, README, nearby documentation, manifests, lockfiles, build scripts, CI definitions, and representative source or relevant assets. Start with targeted file discovery; exclude generated builds, dependency caches, archives, and large assets. Do not scan the user's other projects or home directory.
-- Follow [profile selection](../../profiles/selection.md). Read only the selected [games](../../profiles/games.md) or [software](../../profiles/software.md) profile for its intake and evidence criteria. Choose by product intent and the affected behavior, not language or repository name. For a mixed project, map profiles to the relevant components; do not start two setup interviews. If an empty project has no established intent, resolve the intended product first instead of guessing a profile or engine.
-- Record the selected profile(s), framework/runtime or engine, language(s), pinned version evidence, target platforms, relevant package root, and existing run/build/test procedures. Distinguish facts from guesses. Rust does not automatically mean Bevy or a game; C# does not automatically mean Unity. Mixed stacks may have different commands for different components.
-- A tool version in a project file is a requirement, not proof that it is installed. Use existing scripts and native project metadata before looking up version-matched official documentation. Do not silently choose a different framework or engine, upgrade versions, or install tools while discovering the project.
-- Map existing documents to their purpose, regardless of filename or language. Reuse a README, design brief, wiki export, or project-local instruction file that already covers the need. Missing `CLAUDE.md`, `ROADMAP.md`, or any preferred filename is not by itself a blocker.
-- Keep a compact list of what is known and what affects the next task. No persistent setup marker, repeated inventory report, or new agent is required.
+## Resolve material gaps
 
-## 2. Resolve material gaps
+Use existing answers first. Ask one short batch of at most three consequential questions:
 
-Use the conversation and available files before asking. Ask one short batch of at most three questions about unresolved inputs that actually affect the next task. Depending on what is missing, cover:
+1. **Materials:** paths, links, or relevant excerpts of requirements/references. If none exist, the owner can
+   describe intent and setup will draft the documents. Never demand credentials, whole-home exports, or full
+   chat histories. Identify inaccessible material honestly.
+2. **Outcome:** intended user/player/caller, platform, first useful workflow, observable acceptance, and
+   exclusions. Apply game questions only to games.
+3. **Technical choices:** only unresolved choices needed for that outcome. If delegated, choose
+   proportionately and explain; otherwise wait for a material stack decision.
 
-1. Existing materials: a design brief, requirements, prototype, references, or repository instructions. Ask for a path, link, or the relevant content; an attachment is also acceptable if the chat supports files. Do not request credentials, personal configuration, a whole home directory, or a full chat-history export.
-2. Product intent: the user/player/caller, problem or experience, target platform, and smallest first useful outcome, with observable acceptance criteria and important exclusions. Ask gameplay questions only for the games profile; use workflow, interface, and data questions for software when relevant.
-3. Technical choice: the framework/runtime, or engine for a game, and constraints, only if they are not established. If the user has delegated this choice, choose a proportionate option and explain it briefly. Otherwise ask before committing the project to a material stack choice. Do not default to a particular stack because the plugin's helper has a parser for it.
+Do not repeat answered questions, interpret silence as approval, or present guesses as decisions. Continue
+independent discovery/factual writing while waiting. Minor unresolved details can remain open if they do not
+block the next authorized task.
 
-For every requested document, make the alternative explicit: **if it does not exist, describe the intent and setup will draft it**. Do not demand that the user write documentation before getting help. If supplied materials are inaccessible, identify the specific missing information and ask for a usable copy or summary; never claim to have read them.
+## Write minimal documentation
 
-Wait for decisions that determine the product or stack before dependent implementation. Continue independent discovery or factual documentation while waiting. Do not repeatedly ask unanswered questions, interpret silence as approval, invent requirements, or mark unknowns as confirmed. Small unresolved details can remain listed as open questions when they do not affect the authorized next step.
+Read [the document recipe](references/project-docs.md) when writing. Setup authorizes reversible project
+documentation edits without another approval round. Reuse existing equivalents; an empty project's usual set
+is README, `docs/PROJECT.md`, and a concise `CLAUDE.md`, combined or omitted where redundant.
 
-## 3. Create the smallest useful documentation
+Use the established documentation language, otherwise the owner's. Separate facts, confirmed decisions,
+proposals, and unknowns; record requirement sources. Keep shared docs free of secrets and machine-specific
+absolute paths. Merge useful existing content, preserving product constraints, acceptance, context settings,
+and unrelated rules. Resolve workflow conflicts within authorized migration; ask only about material
+ambiguity. Never automatically delete old docs/profiles or copy the full plugin policy into project
+instructions.
 
-Read [the document recipe](references/project-docs.md) when writing or updating files. An explicit setup request authorizes reversible documentation work in the selected project; do not add a separate approval round for ordinary file edits.
+## Verify and hand off
 
-Use existing documents and conventions first. For an empty project, the default is a short README, a project brief in `docs/PROJECT.md`, and a concise `CLAUDE.md` entrypoint. Combine or omit files when existing material already serves that purpose. A small project does not need a separate design bible, roadmap, command manual, and acceptance report.
+Review diff, links, and consistency with the project. Documentation setup alone needs no application
+build/full suite. Run an environment/smoke check only if requested or needed for already authorized
+implementation.
 
-Write in the project's established documentation language, or the owner's language when starting fresh. Separate observed facts, owner decisions, proposed options, and unresolved questions. Record where key requirements came from. Keep secrets and machine-specific absolute paths out of shared documentation; use relative paths and configuration variable names.
+Label procedures **verified, discovered-but-unrun, unavailable, or undefined**, with cwd, tools, and success
+evidence. Preserve native test reports and relevant functional/editor scenarios; process exit alone proves no
+behavior. The Windows helper parses Rust libtest only; other stacks need native results or a verified adapter,
+not Rust flags.
 
-When instructions already exist, merge relevant facts and links rather than overwriting them. Preserve product constraints, acceptance criteria, owner-maintained context settings, and unrelated rules. Identify workflow conflicts explicitly. Resolve them within the user's migration instruction; if the intended policy is genuinely unclear, ask only about that conflict and continue unaffected work. Do not delete existing documents or old agent profiles automatically.
-
-## 4. Verify and hand off
-
-- Review the documentation diff, links, paths, and consistency with the actual project. Do not build an application or run a full test suite merely to validate documentation setup. A narrow environment check or smoke run belongs here only if requested or necessary for the authorized next implementation step.
-- Describe each run/build/test procedure as verified, discovered-but-unrun, unavailable, or not yet defined. Record the working directory, required tools, and how success is observed. Do not present invented commands or a launch exit code as evidence of functional correctness.
-- Preserve native verification for the detected stack and selected profile: configured test results, relevant functional scenarios, and appropriate CI artifacts. Use editor or playable checks when the games profile requires them; do not add them to unrelated software. The bundled Windows supervisor controls ordinary executable process trees; its automatic test-result parser is Rust libtest only. For other formats, use native results or a demonstrated adapter and check actual test execution. Do not apply Rust-only flags or claim generic zero-test detection.
-- Return the profile(s) and detected stack with evidence, created/updated document paths, any material unanswered questions, and the next authorized task with acceptance criteria and sufficient checks. Documentation readiness and implementation/tool readiness are separate: an unavailable tool or runtime remains an explicit implementation prerequisite, not a reason to invent a successful setup.
-- Stop setup once the next task has enough context. If only setup was requested, report completion; if implementation is already authorized, continue it without asking for a routine "continue". Re-running setup updates only changed facts or missing sections and preserves previous answers.
+Return profile/stack evidence, changed docs, material open decisions/prerequisites, and the next authorized
+outcome with sufficient checks. Documentation readiness and runtime readiness are separate. Stop when the next
+task has enough context: finish a setup-only request, or continue separately authorized implementation without
+a routine approval pause. Re-running setup updates changed/missing facts while preserving previous answers.

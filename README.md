@@ -1,8 +1,10 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.2**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.3**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
 
 The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It selects the relevant specialization and actual stack instead of treating every project as a game. It does not change provider routing or automatically install engines, SDKs, or dependencies.
+
+Version 0.5.3 trims repeated instructions in the agent, setup, and diagnosis workflows. Windows command details now live in an [on-demand reference](plugins/producer/references/windows-checks.md); profiles remain conditional. The runtime helpers, model inheritance, acceptance gates, and cumulative retry limits are unchanged. Instruction size is assessed by words/characters as well as lines; splitting into automatically loaded imports would not reduce context cost.
 
 ## Install
 
