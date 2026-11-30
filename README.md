@@ -1,6 +1,8 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.3**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.4**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+
+Version 0.5.4 adds an on-demand [delivery and cleanup contract](plugins/producer/references/delivery.md): verify the actual candidate, deliver it through the established local workflow, check the installed result, and remove obsolete task-owned scratch files after preserving evidence. A source/test handback alone does not complete delivery. Failed mandatory checks preserve the previous working build. Cleanup is performed by the agent, not by a background timer or the command supervisor.
 
 The agent inherits the session model. It completes the assigned implementation and proportionate verification, reports actual results, and preserves failure history across handoffs. It selects the relevant specialization and actual stack instead of treating every project as a game. It does not change provider routing or automatically install engines, SDKs, or dependencies.
 

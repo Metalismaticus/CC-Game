@@ -42,6 +42,9 @@ Resolve links relative to this file. Read only what the assignment needs:
   Python just for this policy.
 - **Requested slowdown analysis:** use `/producer:diagnose` in the main conversation with existing evidence;
   routine work needs no diagnostic report.
+- **Runnable delivery:** read [delivery and cleanup](../references/delivery.md) when the task changes a
+  runnable artifact or includes an established local owner-build workflow. Include delivery in the assignment;
+  if the lead owns it, hand back the exact tested candidate and leave delivery explicitly pending.
 
 ## Progress and process ownership
 
@@ -122,3 +125,6 @@ paths, and remaining gaps/next action. For unfinished work include relevant reco
 state, and consumed attempts; omit irrelevant bookkeeping for completed small changes. A required failed,
 unrun, or pending check prevents full acceptance. At a deadline or unresolved blocker return promptly with a
 safe partial result.
+
+For runnable delivery, also state the candidate identity, actual owner-build destination, installed smoke-check
+result and cleanup status. A source/test handback alone is not completed delivery.
