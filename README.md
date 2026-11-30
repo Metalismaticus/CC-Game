@@ -1,6 +1,8 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.6**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.7**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+
+Version 0.5.7 requires a narrow reproduction before broad defect-checking sweeps, with explicit diagnostic/baseline exceptions and unchanged final acceptance gates. Long or repeated diagnosis uses a compact local execution record. A pending completion notification is not supplemented by repeated shell polling, and delegated workers send intermediate evidence updates. These are agent instructions, not an automatic command interceptor; real-run adherence still needs observation.
 
 Version 0.5.6 strengthens bug-report handling: distinguish the user's observed failure from a proposed cause, revise hypotheses after clarification, and reproduce the relevant workflow from its starting state. An error string or code branch alone does not establish what happened in the user's session. Fix requests should lead to investigation, not repeated usage advice; conclusions still require evidence rather than automatic agreement. No runtime helper or routing code changed.
 

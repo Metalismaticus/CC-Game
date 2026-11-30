@@ -42,6 +42,8 @@ Resolve links relative to this file. Read only what the assignment needs:
   Python just for this policy.
 - **Requested slowdown analysis:** use `/producer:diagnose` in the main conversation with existing evidence;
   routine work needs no diagnostic report.
+- **Long or repeated diagnosis:** keep the compact [execution record](../references/execution-record.md)
+  with existing task evidence; reuse supervisor results instead of duplicating logs.
 - **Delivery or temporary files:** read [delivery and cleanup](../references/delivery.md) when the task changes
   a runnable artifact or creates temporary files. Use established paths or the project-local defaults, and
   clean disposable files after each completed work item. Include runnable delivery in the assignment;
@@ -64,9 +66,19 @@ facts, inferences, pre-existing failures and missing prerequisites. Explain conc
 when it contradicts a proposed cause; do not invent a diagnosis or patch merely to agree. An obvious
 reproduction can suffice without a formal plan.
 
+For a reported defect, first name the expected observable behavior and the smallest check of the actual
+failure, reusing a valid reproduction. Until it passes, defer broad regression sweeps unless they answer a
+named diagnostic question that the narrow check cannot, or are a mandatory project baseline. Before such
+an exception, record the question, relevant change/new evidence, expected workload and next decision.
+Assess real scope (seeds, datasets, generated worlds), not the number of test names. Once the narrow fix
+passes, expand to affected boundaries and all required acceptance gates; a narrow pass is not completion.
+
 - Honor an assigned total budget across work, checks, waits, and continuations; invent no default task
   deadline. About every **25 minutes**, note the last verified advance, remaining gap, and next check without
   pausing useful work. Changed line counts, repeated analysis, and unchanged green reruns are not progress.
+  For delegated work, send that compact evidence update to the lead using the available host channel, not
+  only private notes; report a missing communication capability. Send the first promised result or its
+  concrete blocker by the agreed checkpoint. This is an update, not a routine pause for approval.
 - Stop the affected approach after **two fixes of the same failure without improvement or new evidence**,
   **two consecutive provider timeouts**, or **three fix/probe cycles without measurable improvement**.
   Preserve counts across handoffs, model changes, and renamed tasks, including visual corrections. Return the
@@ -77,9 +89,12 @@ reproduction can suffice without a formal plan.
   Investigate before retrying. Diagnose **ten minutes without meaningful progress**, while allowing a healthy
   build within its deadline.
 - Launch once; retain job ID, command, cwd, source-state label, logs, start, and deadline. Prefer completion
-  notifications; allow only one watcher per job, re-armed after confirmed expiry. `Monitor started` is
-  success. Inspect the existing run; never restart to check status, use repeated `sleep; tail` calls, or
-  select a process by name.
+  notifications and one active completion mechanism per job. While it is pending, do not add polling, log
+  tails or another watcher. A bounded status check is justified at an agreed checkpoint, deadline or new
+  failure signal; re-arm only after confirmed expiry. Without notifications, use a bounded host wait with
+  a workload-appropriate cadence, not a stream of shell sleep/tail calls. `Monitor started` is success.
+  Inspect the existing run; never restart to obtain status or select a process by name. Unchanged output
+  is neither progress nor, by itself, proof of a stall.
 - Wait at most **two minutes total per item** for a busy CPU/GPU, lock, or external prerequisite. Defer that
   check with a reason and continue useful work; missing required evidence keeps acceptance partial.
 - Keep one writer per file set. Stop and confirm task-owned writers/builds before replacement; transfer their
