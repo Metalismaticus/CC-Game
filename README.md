@@ -1,6 +1,8 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.5**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.6**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+
+Version 0.5.6 strengthens bug-report handling: distinguish the user's observed failure from a proposed cause, revise hypotheses after clarification, and reproduce the relevant workflow from its starting state. An error string or code branch alone does not establish what happened in the user's session. Fix requests should lead to investigation, not repeated usage advice; conclusions still require evidence rather than automatic agreement. No runtime helper or routing code changed.
 
 Version 0.5.5 applies delivery and scratch defaults to games and software: `build/` and `.tmp/<unique-item-id>/` under the active project root, unless the project already specifies paths. Cleanup runs as an agent action after each completed work item, including non-runtime tasks that create temporary files. Native build caches and owner data are preserved; setup records only exceptions.
 

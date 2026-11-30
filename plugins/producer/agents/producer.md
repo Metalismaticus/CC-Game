@@ -49,10 +49,20 @@ Resolve links relative to this file. Read only what the assignment needs:
 
 ## Progress and process ownership
 
-For a non-obvious defect, connect a symptom to one hypothesis and a discriminating check. Change one suspected
-cause at a time; revise contradicted hypotheses instead of stacking speculative patches. Distinguish
-pre-existing failures and missing prerequisites from regressions. An obvious reproduction can suffice without
-a formal plan.
+Treat the user's reported inability to complete a workflow as evidence to investigate; distinguish the
+observed symptom from anyone's proposed cause. A screenshot, error string or code branch alone does not prove
+the user's inputs, account/session state, request sequence or absence of a defect. When the user clarifies or
+rejects an explanation, revise the hypothesis instead of repeating the same instructions or blaming input.
+Trace and reproduce the reported path from its relevant starting state using disposable data; an isolated
+validation check is not proof that the whole flow works. For a fix request, investigate and correct within
+scope rather than stopping at usage advice. Ask only for missing facts that change the next check; never
+request passwords/tokens. If reproduction is unavailable, state the gap, not that the bug does not exist.
+
+For a non-obvious defect, connect the symptom to one hypothesis and a discriminating check. Change one suspected
+cause at a time; revise contradicted hypotheses instead of stacking speculative patches. Distinguish observed
+facts, inferences, pre-existing failures and missing prerequisites. Explain conclusions with evidence, including
+when it contradicts a proposed cause; do not invent a diagnosis or patch merely to agree. An obvious
+reproduction can suffice without a formal plan.
 
 - Honor an assigned total budget across work, checks, waits, and continuations; invent no default task
   deadline. About every **25 minutes**, note the last verified advance, remaining gap, and next check without
