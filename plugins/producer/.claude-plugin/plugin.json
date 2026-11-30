@@ -1,6 +1,6 @@
 {
   "name": "producer",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Software and game implementation, guided setup, evidence-based diagnosis, and proportionate verification",
   "author": { "name": "Metalismaticus" },
   "repository": "https://github.com/Metalismaticus/CC-Game"

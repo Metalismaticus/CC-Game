@@ -1,12 +1,28 @@
 # Runnable delivery and scratch cleanup
 
-Use for a requested runnable result or an established local owner-build workflow. Source-only, research and
-documentation work does not require packaging or deployment. Follow the project's paths and commands;
-never invent a machine-specific destination in this plugin.
+Use for runnable changes and for any task creating temporary files. Source-only, research and documentation
+work needs no packaged application, but still cleans its disposable files at each completed work item.
+
+## Default locations for every project
+
+- Explicit task constraints and established project paths take priority. Otherwise use `<project-root>/build/`
+  for owner deliverables and `<project-root>/.tmp/<unique-item-id>/` for disposable checks, logs, captures and
+  test saves. The root belongs to the active project, not a parent holding unrelated projects. No setup
+  interview is needed for these defaults; create folders only when needed, after inspecting existing contents.
+- If `build/` is already a native build/cache directory, use a separate unused `build/delivery/` subtree.
+  Never overwrite or repurpose source/configuration, existing owner files or another task's directory. Resolve
+  any further collision to an unused dedicated subtree and report the actual path. Concurrent items have
+  distinct temporary directories and one coordinated writer to the owner destination.
+- Keep native compiler caches/output where the stack expects them; package/copy the usable deliverable into
+  the owner destination. Do not relocate existing artifacts or rebuild merely to conform to these defaults.
+  Deliver the appropriate artifact for the stack; do not invent an executable for a library or documentation.
+- Exclude only generated delivery/scratch paths from commits using existing or narrowly scoped ignore rules.
+  Never hide tracked files or ignore an entire mixed-use directory. Keep a compact build/check identity and
+  required evidence outside disposable scratch (with the delivery or an existing retained evidence location).
 
 ## Candidate and handoff
 
-- Treat the owner's established local delivery workflow as standing authorization within the assigned task.
+- Treat local delivery through established paths or these defaults as part of the authorized runnable task.
   Build, check, deliver and smoke-check without requiring the owner to repeat that instruction each chat.
   This does not authorize unrelated publication, push/merge, production deployment or changing owner data.
 - Build the relevant current code/assets/configuration and identify the source state, executable, build
@@ -25,13 +41,15 @@ never invent a machine-specific destination in this plugin.
   evidence; the overall task remains delivery-pending until the owner destination is actually updated and
   checked. Report destination, build identity, checks, remaining acceptance and cleanup status.
 
-## Cleanup at task completion
+## Cleanup after each completed work item
 
 - Stop and confirm termination of task-owned processes before removing their files. Preserve a compact
   record of commands/results/source identity plus required captures and recovery material in the project's
   retained evidence location; scratch cleanup must not invalidate evidence links in the handback.
-- Remove obsolete task-owned test copies, disposable saves and redundant captures after delivery/evidence
-  checks. This is an agent action, not a background timer; the command supervisor does not delete logs.
+- Without a separate reminder, remove obsolete task-owned test copies, disposable saves and redundant
+  captures after delivery/evidence checks, before moving to the next completed-item handoff. Do not defer
+  cleanup until the entire roadmap ends. This is an agent action, not a background timer; the command
+  supervisor does not delete logs. Interrupted/failed items retain recovery evidence until resolved.
 - Resolve and verify each exact deletion path within the designated scratch root, including symlink/junction
   targets. Use one shell end-to-end and literal paths. Never delete the whole scratch root or another task's
   files. Keep shared/active build caches, unique source work, and evidence needed for unresolved failures.

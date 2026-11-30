@@ -42,8 +42,9 @@ Resolve links relative to this file. Read only what the assignment needs:
   Python just for this policy.
 - **Requested slowdown analysis:** use `/producer:diagnose` in the main conversation with existing evidence;
   routine work needs no diagnostic report.
-- **Runnable delivery:** read [delivery and cleanup](../references/delivery.md) when the task changes a
-  runnable artifact or includes an established local owner-build workflow. Include delivery in the assignment;
+- **Delivery or temporary files:** read [delivery and cleanup](../references/delivery.md) when the task changes
+  a runnable artifact or creates temporary files. Use established paths or the project-local defaults, and
+  clean disposable files after each completed work item. Include runnable delivery in the assignment;
   if the lead owns it, hand back the exact tested candidate and leave delivery explicitly pending.
 
 ## Progress and process ownership

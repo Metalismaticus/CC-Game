@@ -22,6 +22,9 @@ an entire roadmap.
   during discovery. Consult version-matched official docs only for unresolved facts.
 - Reuse documents by purpose, regardless of filename/language. Missing `CLAUDE.md` or `ROADMAP.md` is not
   itself a blocker; missing docs do not make existing code an empty project.
+- Reuse existing artifact/scratch paths. Otherwise the plugin's [delivery defaults](../../references/delivery.md)
+  apply: `build/` and `.tmp/<unique-item-id>/` under the project root. Record only project-specific exceptions;
+  do not duplicate the cleanup policy in project instructions or create empty folders during setup.
 
 ## Resolve material gaps
 
