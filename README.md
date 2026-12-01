@@ -1,6 +1,8 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.7**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.8**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+
+Version 0.5.8 adds the independently discoverable `/producer:develop` skill for direct work in the main conversation. It reads the same [development policy](plugins/producer/agents/producer.md) as the delegated agent. Orchestrator is optional: disabling it does not remove Producer's implementation, diagnosis, verification, delivery, cleanup, progress or tracking policy. Direct work needs neither a lead nor model setup. This release adds no hook, forced output style, provider change or automatic agent launch.
 
 Version 0.5.7 requires a narrow reproduction before broad defect-checking sweeps, with explicit diagnostic/baseline exceptions and unchanged final acceptance gates. Long or repeated diagnosis uses a compact local execution record. A pending completion notification is not supplemented by repeated shell polling, and delegated workers send intermediate evidence updates. These are agent instructions, not an automatic command interceptor; real-run adherence still needs observation.
 
@@ -23,7 +25,9 @@ Open Claude Code in the intended project and run these commands separately:
 /plugin install producer@cc-game
 ```
 
-Choose **local** (only you in this project) or **project** scope. Reload plugins if prompted, then start a new session and confirm the plugin is enabled in `/plugin`. The agent is available as `producer:producer`.
+Choose **user** scope for all projects, or **local/project** scope for one project. Reload plugins if prompted, then start a new session and confirm the plugin is enabled in `/plugin`. Direct development uses the `producer:develop` skill; delegation uses the `producer:producer` agent.
+
+For ordinary development requests, the host can select the development skill automatically from its description. You can explicitly invoke `/producer:develop` when needed. It runs in the current conversation and reads the shared policy on demand, without switching the model or requiring Orchestrator. Skill selection is model-driven, not a command interceptor or a guarantee of adherence; see [Claude Code skills](https://code.claude.com/docs/en/skills). Keep the core policy in `plugins/producer/agents/producer.md` and specialized detail in its linked references/profiles, so both execution modes use the same source.
 
 For the main-session orchestration rules, install [CC-CCR](https://github.com/Metalismaticus/CC-CCR) separately:
 
@@ -38,7 +42,7 @@ Producer can also serve an existing Claude Code development team without the com
 
 ## One core, two profiles
 
-The same agent owns scope, implementation, process supervision, retry limits, and verification. Profiles add only the relevant domain requirements and are read on demand:
+The same development policy governs direct and delegated implementation, process supervision, retry limits, and verification. Profiles add only the relevant domain requirements and are read on demand:
 
 - **Games:** playable mechanics, controls, scenes/assets, motion, game performance, and procedural-generation checks where applicable. Existing gameplay acceptance rules are preserved in `plugins/producer/profiles/games.md`.
 - **Software:** websites, applications, APIs/services, CLI tools, libraries, automation, data workflows, and their relevant interface/integration checks, in `plugins/producer/profiles/software.md`.
