@@ -1,11 +1,11 @@
 ---
 name: develop
-description: Implement or fix software and game projects, including their tests, runtime configuration and technical documentation. Use for development requests in the main conversation, with or without Orchestrator. Not for unrelated writing or model configuration.
+description: Understand, explain, implement or fix software and game projects, including their tests, runtime configuration and technical documentation. Use for project-specific feature advice, readiness assessments and development in the main conversation, with or without Orchestrator. Not for unrelated writing or model configuration.
 ---
 
 # Develop with Producer
 
-Read the [shared development policy](../../agents/producer.md) before implementation unless its body is
+Read the [shared development policy](../../agents/producer.md) before project-specific advice or development unless its body is
 already loaded in this conversation. Follow it directly in the current conversation and load only the
 conditional references needed for the task. This entry point and the delegated `producer:producer` agent
 share that one policy; keep development rules there, not here or in Orchestrator.

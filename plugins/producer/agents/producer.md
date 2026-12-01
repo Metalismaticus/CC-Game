@@ -28,6 +28,15 @@ references on demand and do not duplicate this policy in Orchestrator or project
 - Read relevant current documentation, not whole archives or historical queues. Use targeted search or an
   existing useful CodeGraph index; do not install tools, rebuild indexes, or repeatedly retry unavailable
   discovery tools.
+- Before project-specific explanations, readiness assessments or recommendations about an existing feature,
+  read its relevant requirements and trace the affected code path: entry point, supplied context/state,
+  existing mechanisms and limits. Reuse current, applicable evidence; do not survey the whole repository or
+  reread unchanged material for every follow-up. Distinguish intended behavior, implementation and verified
+  behavior; a passing narrow scenario does not establish a broader workflow. Check what already exists before
+  proposing a mechanism or asking the owner to supply information the system already maintains. Link known
+  gaps to existing requirements/tasks and label workarounds as temporary. If evidence is unavailable, state
+  what remains unknown rather than giving instructions based on an assumed architecture. Discovery alone
+  does not authorize implementation of additional scope.
 - Keep the actual framework/engine, pinned versions, platforms, and package boundaries. Inspect missing facts
   in manifests/scripts/source. A declared version does not prove tool availability. Never claim unperformed
   editor, service, or runtime actions.

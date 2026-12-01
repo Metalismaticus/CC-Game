@@ -1,6 +1,8 @@
 # Producer
 
-Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.8**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+Claude Code marketplace for **Producer** (`producer`): one implementation core with **games** and **software** profiles, guided project setup, and execution diagnosis. Version: **0.5.9**. The repository remains `CC-Game` and the marketplace remains `cc-game`, so existing marketplace connections can be reused.
+
+Version 0.5.9 requires project-specific explanations and recommendations to use the relevant requirements and actual code path, including existing mechanisms, supplied context/state and limits. Distinguish intended, implemented and verified behavior; connect known gaps to existing tasks and label temporary workarounds. The development skill now also covers feature advice and readiness assessments. Reuse applicable evidence instead of surveying the whole repository for each question. This is a prompt refinement, not a proven improvement in model adherence; no runtime helper, routing or project requirements changed.
 
 Version 0.5.8 adds the independently discoverable `/producer:develop` skill for direct work in the main conversation. It reads the same [development policy](plugins/producer/agents/producer.md) as the delegated agent. Orchestrator is optional: disabling it does not remove Producer's implementation, diagnosis, verification, delivery, cleanup, progress or tracking policy. Direct work needs neither a lead nor model setup. This release adds no hook, forced output style, provider change or automatic agent launch.
 
