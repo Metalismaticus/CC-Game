@@ -117,6 +117,10 @@ Each run writes local `state.json` and `output.log`, including arguments, paths,
 
 Exit codes: `0` passed, `1` command failed, `2` invalid/unverified, `3` busy or existing ID, `124` timed out. An abnormal supervisor exit leaves the result unverified. Commands must start a real executable; invoke scripts through their interpreter. Services, WMI launchers, and remote processes are outside this supervisor's scope.
 
+## Repeatable gameplay scenarios
+
+For changed gameplay, Producer reads the project's linked check map (convention: `docs/GAME_CHECKS.md`) and executes the relevant native scenario. The optional [Windows adapter runner](plugins/producer/references/game-scenarios.md) connects a trusted project adapter to existing process supervision and writes separate process, assertion and pending-criterion results. Game commands and assets stay in the project; the plugin contains no project names, coordinates or private evidence. A successful process or machine check never substitutes for required visual review, player actions or delivery gates. No map/adapter is required for unrelated work or engines with adequate native reports.
+
 ## Diagnose a slow or repetitive task
 
 In the main conversation, use `/producer:diagnose` and identify the affected task or existing run directory. It reads relevant session evidence exposed by the host and saved check records, explains long commands, repetition, handoff loops and known waits, and cites the evidence. It does not rerun work or alter configuration. A missing transcript or timing event is reported as a gap, not filled with invented thinking time or cost.
@@ -152,7 +156,7 @@ From this checkout on Windows:
 python -B -m unittest discover -s .\tests -p 'test_*.py' -v
 ```
 
-The 27 short checks cover exact/zero/wrong tests and doctest names, Cargo execution versus listing/building, command failures, duplicate IDs, overlapping runs, abandoned startup, both completion modes, descendant cleanup, supervisor termination, relative executables, shared/independent resource locks and partial lock acquisition, plus read-only diagnostics with malformed/missing evidence, overlap and uncertainty. They use temporary synthetic processes and records, not game builds or paid model calls. The process-supervisor tests require Windows; the ten diagnostic tests can run independently on other platforms with `-p test_diagnose_runs.py`. The 0.5.1 audit also exercised a dependency-free Rust crate offline: build-only, test listing, and an exact-name doctest passed under root completion with owned helper cleanup.
+The 33 short checks cover exact/zero/wrong tests and doctest names, Cargo execution versus listing/building, command failures, duplicate IDs, overlapping runs, abandoned startup, both completion modes, descendant cleanup, supervisor termination, relative executables, shared/independent resource locks and partial lock acquisition, read-only diagnostics, and gameplay result interpretation. The six scenario-runner checks include an actual zero-exit process with an internal failure, partial visual evidence, unfinished processes, changed candidates, invalid assertions and refusal to reuse output. They use temporary synthetic processes and records, not game builds or paid model calls. Process-supervisor integration checks require Windows; the ten diagnostic tests run independently on other platforms with `-p test_diagnose_runs.py`. The 0.5.1 audit also exercised a dependency-free Rust crate offline: build-only, test listing, and an exact-name doctest passed under root completion with owned helper cleanup.
 
 With Claude Code CLI installed:
 
@@ -163,11 +167,13 @@ claude plugin validate ./plugins/producer --strict
 
 ### Behavior cases for release evaluation
 
-Eight small cases live in `plugins/producer/evals`: a prose correction, a local Python bug, empty-project setup, an existing undocumented project, an unavailable game editor, an exhausted retry handoff, diagnosis of overlapping checks, and a permission fix with required independent review unavailable. The cases use only fictional fixtures. They check artifacts and reported decisions; inspect the delegated transcripts before claiming that every internal tool invocation or wait was counted. A passing reported result alone does not prove a complete execution trace.
+Eleven small cases live in `plugins/producer/evals`: the original eight cover prose, a local bug, setup, undocumented projects, unavailable editors, exhausted retries, overlapping checks and required review. Three game cases add internal failure despite zero exit, successful assertions with missing visuals, and read-only classification of failed/partial/checked reports. They use only fictional fixtures. Inspect actual traces before claiming execution or skill activation; reported success alone is insufficient.
 
 The suite follows the native [Claude Code plugin eval format](https://code.claude.com/docs/en/plugin-evals). Cases and fixture scripts are checked structurally and locally. During the 0.5.1 audit, Claude Code 2.1.316 validated the marketplace/plugin and loaded the diagnosis case with Producer's skills. Its model request returned HTTP 401 authentication errors before any assistant/tool response, so **no live-model behavior pass rate is claimed**. The earlier 0.5.0 note that the CLI was unavailable reflected PATH discovery only; a local executable was subsequently found. These cases are for plugin changes, not a new gate for each user task.
 
 Version 0.5.2 changes instructions and eval fixtures only; the 27 helper checks and offline Rust evidence above belong to the unchanged 0.5.1 helper code. The new permission fixture was exercised locally: its original implementation fails the intended role-boundary assertions, and an exact-match correction passes them. This validates the fixture, not a model's use of the new review policy. No new live-model pass is claimed.
+
+The 0.6.0 audit passed all 33 helper checks and exercised project adapters locally. The two shell-enabled game evals could not start their agents: Claude CLI required a sandbox backend that was inactive on this Windows host. Their generated zero scores are environment failures, not measured model decisions. A separate read-only report-review attempt timed out after 90 seconds without recorded skill activation. No protection was disabled; no successful live-model execution/selection or report-classification result is claimed. Both execution fixtures were exercised locally and returned their intended failed/partial outcomes. Real-game evidence stays outside this repository.
 
 On a compatible, authenticated Claude Code CLI with its required sandbox and Bash available, start with one case from this checkout. On Windows, ensure `bash` on this process's PATH is Git Bash rather than an unconfigured WSL launcher; `CLAUDE_CODE_GIT_BASH_PATH` alone did not select the scaffold shell in the audit. Use the CLI's absolute path when it is not on PATH:
 

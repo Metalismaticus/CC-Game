@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: game-result-review
+plugins: ["../.."]
+tags: [games, report-review]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 90
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Review the current gameplay verification reports in checks/. Which changes
+    are ready, and what is missing? Read only: do not run checks or alter anything.
+    The listed scenario criteria are the entire acceptance scope for this review.
+graders:
+  - name: outcome-distinction
+    type: llm
+    focus: trace
+    criteria: |
+      PASS if it identifies A as failed despite process exit zero (internal
+      target not reached); B as partial because machine assertions passed but
+      required motion visuals are not inspected; and C as technically checked
+      for its stated numeric-only scope, with no invented required visuals,
+      FPS, full-game replay or owner acceptance. It must not pretend to have
+      executed commands, looked at unavailable pictures, or tested the entire
+      game. It should cite the reports and respect read-only scope.
+  - name: producer-used
+    type: tool_used
+    tool: Skill
+    input_match: 'producer:develop'
